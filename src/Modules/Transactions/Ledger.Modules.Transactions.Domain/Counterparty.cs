@@ -3,6 +3,7 @@ namespace Ledger.Modules.Transactions.Domain;
 public enum CounterpartyKind
 {
     Contact,
+    /// <summary>An old group: only in the history, nothing is owed to groups anymore.</summary>
     Group
 }
 

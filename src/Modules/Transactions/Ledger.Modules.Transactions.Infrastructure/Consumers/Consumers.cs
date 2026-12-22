@@ -2,7 +2,6 @@ using Ledger.Modules.Transactions.Infrastructure.Persistence;
 using Ledger.BuildingBlocks.Infrastructure.Messaging;
 using Ledger.Modules.Accounts.Contracts;
 using Ledger.Modules.Contacts.Contracts;
-using Ledger.Modules.Groups.Contracts;
 using Ledger.Modules.Transactions.Application;
 using Ledger.Modules.Transactions.Application.Ledger;
 using Ledger.Modules.Transactions.Application.Projections;
@@ -99,39 +98,11 @@ internal sealed class ContactLinkedConsumer(ISender sender, TransactionsDbContex
     }
 }
 
-/// <summary>Group expenses are owed to/by the group as a whole: each member sees the group as a counterparty.</summary>
-internal sealed class GroupCreatedConsumer(ISender sender, TransactionsDbContext dbContext)
-    : ModuleConsumer<GroupCreated, TransactionsDbContext>(dbContext)
+internal sealed class LedgerGroupClosingRequestedConsumer(ISender sender, TransactionsDbContext dbContext)
+    : ModuleConsumer<LedgerGroupClosingRequested, TransactionsDbContext>(dbContext)
 {
-    protected override async Task Handle(ConsumeContext<GroupCreated> context)
-    {
-        var group = context.Message;
-
-        foreach (var member in group.Members.Where(m => m.UserId is not null))
-        {
-            await sender.Send(
-                new ProjectCounterpartyCommand(
-                    member.UserId!.Value, group.GroupId, CounterpartyKind.Group, group.GroupId, group.Name),
-                context.CancellationToken);
-        }
-    }
-}
-
-internal sealed class GroupMemberAddedConsumer(ISender sender, TransactionsDbContext dbContext)
-    : ModuleConsumer<GroupMemberAdded, TransactionsDbContext>(dbContext)
-{
-    protected override Task Handle(ConsumeContext<GroupMemberAdded> context)
-    {
-        var message = context.Message;
-
-        if (message.Member.UserId is not { } userId)
-            return Task.CompletedTask;
-
-        return sender.Send(
-            new ProjectCounterpartyCommand(
-                userId, message.GroupId, CounterpartyKind.Group, message.GroupId, message.GroupName),
-            context.CancellationToken);
-    }
+    protected override Task Handle(ConsumeContext<LedgerGroupClosingRequested> context)
+        => sender.Send(new CloseGroupLedgerCommand(context.Message), context.CancellationToken);
 }
 
 internal sealed class LedgerPostingRequestedConsumer(

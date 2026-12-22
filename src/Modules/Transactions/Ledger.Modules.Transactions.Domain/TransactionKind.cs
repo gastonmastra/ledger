@@ -23,5 +23,7 @@ public enum TransactionKind
     /// <summary>Sells (part of) an investment asset into a wallet.</summary>
     InvestmentSell,
     /// <summary>An investment the user already owned before using Ledger.</summary>
-    InvestmentOpening
+    InvestmentOpening,
+    /// <summary>What an old group owed the user (or the other way) became debts with its members.</summary>
+    GroupClosing
 }

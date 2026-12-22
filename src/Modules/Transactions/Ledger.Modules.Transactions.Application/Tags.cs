@@ -55,6 +55,22 @@ internal sealed class TagBook(ITransactionsDbContext dbContext)
             throw new DomainException("tag.unknown", "One of the tags does not exist anymore.");
     }
 
+    /// <summary>The name, or the name with a number when the user already has a tag called like that.</summary>
+    public async Task<string> FreeNameAsync(Guid userId, string name, CancellationToken cancellationToken)
+    {
+        var used = (await dbContext.Tags.Where(t => t.OwnerId == userId).Select(t => t.Name).ToListAsync(cancellationToken))
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var free = name;
+
+        for (var n = 2; used.Contains(free); n++)
+        {
+            var suffix = $" ({n})";
+            free = name[..Math.Min(name.Length, Tag.NameMaxLength - suffix.Length)] + suffix;
+        }
+
+        return free;
+    }
+
     public void Add(Transaction transaction, IEnumerable<Guid> tagIds)
         => dbContext.EntryTags.AddRange(tagIds.Distinct().Select(id => EntryTag.Create(transaction.EntryId, id)));
 
