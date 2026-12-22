@@ -15,14 +15,15 @@ public sealed class SplitWizard(LedgerApiClient api)
 {
     private static readonly string[] Currencies = ["EUR", "USD", "ARS"];
 
-    public async Task<Operation?> RunAsync(Guid? groupId, IReadOnlyList<Person> people, CancellationToken ct)
+    public async Task<Operation?> RunAsync(IReadOnlyList<Person> people, CancellationToken ct)
     {
         if (await CollectAsync(people, null, ct) is not { } input)
             return null;
 
+        var tags = await TagsMenu.ChooseAsync(api, [], ct);
         var operation = await api.SplitAsync(
-            groupId, input.Total, input.Currency, input.Method, input.Payers, input.Participants, input.CategoryId,
-            input.Description, input.OccurredAt, ct);
+            input.Total, input.Currency, input.Method, input.Payers, input.Participants, input.CategoryId,
+            input.Description, input.OccurredAt, tags, ct);
 
         return await api.WaitForOperationAsync(operation, ct);
     }

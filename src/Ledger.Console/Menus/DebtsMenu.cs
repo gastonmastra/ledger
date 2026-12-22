@@ -17,14 +17,14 @@ public sealed class DebtsMenu(LedgerApiClient api, SplitWizard splitWizard, Oper
         ("Record a payment (pays the oldest debts first)", RecordPaymentAsync),
         ("Payments of a debt", DebtPaymentsAsync),
         ("Paid debts (history)", PaidDebtsAsync),
-        ("Loans, splits and payments (edit, delete, restore, history)", ct => operations.RunAsync(null, ct))
+        ("Loans, splits and payments (edit, delete, restore, history)", ct => operations.RunAsync(ct))
     ];
 
     private async Task OverviewAsync(CancellationToken ct)
     {
         var debts = await api.DebtsAsync(includeSettled: false, ct);
 
-        SystemConsole.WriteLine("Per contact (outside groups):");
+        SystemConsole.WriteLine("Per contact:");
         ConsoleUi.Table(debts.ByContact,
             ("Contact", c => c.Name),
             ("Owes me", c => ConsoleUi.Money(c.OwedToMe, c.Currency)),
@@ -39,12 +39,13 @@ public sealed class DebtsMenu(LedgerApiClient api, SplitWizard splitWizard, Oper
 
     private static void DebtsTable(IEnumerable<Debt> debts)
         => ConsoleUi.Table(debts,
-            ("With", d => d.GroupName is null ? d.CounterpartyName : $"{d.CounterpartyName} ({d.GroupName})"),
+            ("With", d => d.CounterpartyName),
             ("Direction", d => d.Direction == "OwedToMe" ? "owes me" : "I owe"),
             ("Left", d => ConsoleUi.Money(d.Remaining, d.Currency)),
             ("Of", d => ConsoleUi.Money(d.Amount, d.Currency)),
             ("For", d => d.Description),
             ("Status", d => (d.IsSettling ? "Settling" : d.IsPartiallyPaid ? "Partially paid" : d.Status)
+                            + (d.Offset > 0 ? $" · {ConsoleUi.Money(d.Offset, d.Currency)} cancelled out" : "")
                             + (d.PendingChange ? " · change pending" : "")
                             + (d.Disputed ? " · disputed" : "")));
 
@@ -81,7 +82,7 @@ public sealed class DebtsMenu(LedgerApiClient api, SplitWizard splitWizard, Oper
             .Prepend(new Person(me.PersonId, me.DisplayName, true))
             .ToList();
 
-        if (await splitWizard.RunAsync(null, people, ct) is { } operation)
+        if (await splitWizard.RunAsync(people, ct) is { } operation)
             ShowOperation(operation, "Expense split.");
         else
             ConsoleUi.Pause();
@@ -105,11 +106,13 @@ public sealed class DebtsMenu(LedgerApiClient api, SplitWizard splitWizard, Oper
 
         var when = ConsoleUi.ReadWhen();
 
+        var tags = await TagsMenu.ChooseAsync(api, [], ct);
+
         var operation = await api.SplitAsync(
-            null, amount, currency, "Custom",
+            amount, currency, "Custom",
             [new SplitPayer(friend.PersonId, amount)],
             [new SplitParticipant(me.PersonId, amount)],
-            category?.Id, description, when, ct);
+            category?.Id, description, when, tags, ct);
 
         ShowOperation(await api.WaitForOperationAsync(operation, ct), $"You owe {friend.Name} {ConsoleUi.Money(amount, currency)}.");
     }
@@ -204,7 +207,7 @@ public sealed class DebtsMenu(LedgerApiClient api, SplitWizard splitWizard, Oper
 
     private async Task DebtPaymentsAsync(CancellationToken ct)
     {
-        var debts = (await api.DebtsAsync(includeSettled: true, ct)).Debts.Where(d => d.GroupId is null && d.Paid > 0).ToList();
+        var debts = (await api.DebtsAsync(includeSettled: true, ct)).Debts.Where(d => d.Paid > 0).ToList();
 
         if (ConsoleUi.Choose("Debt", debts,
                 d => $"{(d.Direction == "OwedToMe" ? $"{d.CounterpartyName} owes me" : $"I owe {d.CounterpartyName}")} · {d.Description} · {ConsoleUi.Money(d.Paid, d.Currency)} paid of {ConsoleUi.Money(d.Amount, d.Currency)}")

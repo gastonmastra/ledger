@@ -10,7 +10,7 @@ public sealed class App(
     TransactionsMenu transactions,
     CategoriesMenu categories,
     ContactsMenu contacts,
-    GroupsMenu groups,
+    TagsMenu tags,
     DebtsMenu debts,
     InvestmentsMenu investments,
     PendingMenu pending,
@@ -40,7 +40,7 @@ public sealed class App(
                     new Option(3, "Transactions"),
                     new Option(4, "Categories"),
                     new Option(5, "Contacts"),
-                    new Option(6, "Groups"),
+                    new Option(6, "Tags"),
                     new Option(7, "Debts & splits"),
                     new Option(8, "Investments"),
                     new Option(9, pendingCount == 0 ? "Pending wallet assignments" : $"Pending wallet assignments ({pendingCount})"),
@@ -61,7 +61,7 @@ public sealed class App(
                     case 3: await transactions.RunAsync(cancellationToken); break;
                     case 4: await categories.RunAsync(cancellationToken); break;
                     case 5: await contacts.RunAsync(cancellationToken); break;
-                    case 6: await groups.RunAsync(cancellationToken); break;
+                    case 6: await tags.RunAsync(cancellationToken); break;
                     case 7: await debts.RunAsync(cancellationToken); break;
                     case 8: await investments.RunAsync(cancellationToken); break;
                     case 9: await pending.RunAsync(cancellationToken); break;
