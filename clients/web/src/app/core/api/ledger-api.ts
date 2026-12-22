@@ -15,6 +15,7 @@ import {
   CategoryType,
   Contact,
   Currency,
+  CancelDebtRequest,
   InitialDebtRequest,
   Me,
   MyDebts,
@@ -274,6 +275,11 @@ export class LedgerApi {
   /** What a payment (or an edit of one) would pay, without recording it. */
   previewPayment(body: PreviewPaymentRequest): Observable<PaymentPreview> {
     return this.http.post<PaymentPreview>(`${this.base}/debts/payments/preview`, body);
+  }
+
+  /** Closes what is left of a debt without touching any wallet (asynchronous). */
+  cancelDebt(debtId: string, body: CancelDebtRequest): Observable<Operation> {
+    return this.http.post<Operation>(`${this.base}/debts/${debtId}/cancel`, body);
   }
 
   debtPayments(debtId: string): Observable<DebtPayment[]> {

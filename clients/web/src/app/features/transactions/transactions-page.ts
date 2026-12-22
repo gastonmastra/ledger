@@ -148,6 +148,11 @@ export class TransactionsPage {
 
   /** The wallet movements shown in the row (or every posting when no wallet is involved). */
   protected rowPostings(transaction: Transaction) {
+    // A cancelled debt moves no money: what was owed goes away (its expense or income is in the detail).
+    if (transaction.kind === 'DebtCancellation') {
+      return transaction.postings.filter((p) => p.accountPurpose === 'Receivables' || p.accountPurpose === 'Payables');
+    }
+
     const wallets = transaction.postings.filter((p) => p.walletId);
     return wallets.length ? wallets : transaction.postings.slice(0, 1);
   }
@@ -193,7 +198,7 @@ export class TransactionsPage {
   protected isDebtOperation(transaction: Transaction): boolean {
     return (
       !!transaction.correlationId &&
-      ['Loan', 'Split', 'Settlement', 'InitialDebt', 'WalletAssignment'].includes(transaction.kind)
+      ['Loan', 'Split', 'Settlement', 'InitialDebt', 'DebtCancellation', 'WalletAssignment'].includes(transaction.kind)
     );
   }
 

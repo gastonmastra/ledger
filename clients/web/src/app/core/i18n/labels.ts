@@ -40,6 +40,7 @@ export function transactionKindLabel(kind: TransactionKind): string {
     InvestmentSell: () => $localize`:@@kind.investmentSell:Investment sale`,
     InvestmentOpening: () => $localize`:@@kind.investmentOpening:Investment already owned`,
     GroupClosing: () => $localize`:@@kind.groupClosing:Group closed`,
+    DebtCancellation: () => $localize`:@@kind.debtCancellation:Cancelled debt`,
   };
 
   return labels[kind]?.() ?? kind;
@@ -75,8 +76,10 @@ export function walletStatusLabel(status: WalletStatus): string {
     : $localize`:@@walletStatus.archived:Archived`;
 }
 
-export function debtStatusLabel(status: DebtStatus, isSettling: boolean): string {
+/** @param cancelled How much of it was closed without money. */
+export function debtStatusLabel(status: DebtStatus, isSettling: boolean, cancelled = 0): string {
   if (isSettling) return $localize`:@@debtStatus.settling:Settling`;
+  if (status === 'Settled' && cancelled > 0) return $localize`:@@debtStatus.cancelled:Cancelled`;
 
   const labels: Record<DebtStatus, () => string> = {
     Pending: () => $localize`:@@debtStatus.pending:Pending`,
@@ -132,6 +135,7 @@ export function operationKindLabel(kind: OperationKind): string {
     Split: () => $localize`:@@kind.split:Split`,
     Settlement: () => $localize`:@@kind.settlement:Settlement`,
     InitialDebt: () => $localize`:@@kind.initialDebt:Existing debt`,
+    DebtCancellation: () => $localize`:@@kind.debtCancellation:Cancelled debt`,
   };
 
   return labels[kind]();

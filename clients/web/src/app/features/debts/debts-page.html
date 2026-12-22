@@ -56,7 +56,7 @@
   <ui-card [heading]="showPaid() ? historyHeading : openHeading" [padded]="false">
     <label card-actions class="flex items-center gap-2 text-sm text-muted">
       <input type="checkbox" [checked]="showPaid()" (change)="showPaid.set($any($event.target).checked)" />
-      <ng-container i18n="@@debts.showPaid">Show paid debts</ng-container>
+      <ng-container i18n="@@debts.showPaid">Show paid and cancelled debts</ng-container>
     </label>
     @if (!data?.debts?.length) {
       <ui-empty-state i18n-message="@@debts.none" message="No open debts." />
@@ -92,7 +92,7 @@
               </td>
               <td>
                 <div class="flex flex-wrap gap-1">
-                  <ui-badge [tone]="debt.status === 'Open' && !debt.isSettling ? 'primary' : 'neutral'">{{ statusLabel(debt.status, debt.isSettling) }}</ui-badge>
+                  <ui-badge [tone]="debt.status === 'Open' && !debt.isSettling ? 'primary' : 'neutral'">{{ statusLabel(debt.status, debt.isSettling, debt.cancelled) }}</ui-badge>
                   @if (debt.isPartiallyPaid) {
                     <ui-badge tone="warning" i18n="@@debts.partiallyPaid">Partially paid</ui-badge>
                   }

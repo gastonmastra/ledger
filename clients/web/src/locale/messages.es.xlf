@@ -251,8 +251,8 @@
         </context-group>
       </trans-unit>
       <trans-unit id="error.debtPaid" datatype="html">
-        <source>It was already paid (fully or partly). Change or delete those payments first, then change it.</source>
-        <target state="translated">Ya se pagó (total o parcialmente). Primero cambia o borra esos pagos y después cámbialo.</target>
+        <source>It was already paid or cancelled (fully or partly). Change or delete those payments or the cancellation first, then change it.</source>
+        <target state="translated">Ya se pagó o se perdonó (total o parcialmente). Primero cambia o borra esos pagos o el perdón y después cámbialo.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/api/error-messages.ts</context>
           <context context-type="linenumber">56</context>
@@ -383,11 +383,11 @@
         </context-group>
       </trans-unit>
       <trans-unit id="error.settlementNotRestorable" datatype="html">
-        <source>A deleted settlement cannot be restored: settle the debts again instead.</source>
-        <target state="translated">Una liquidación eliminada no se puede restaurar: volvé a saldar las deudas.</target>
+        <source>A deleted payment or cancellation cannot be restored: pay or cancel the debt again instead.</source>
+        <target state="translated">Un pago o un perdón eliminados no se pueden restaurar: vuelve a pagar o a perdonar la deuda.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/api/error-messages.ts</context>
-          <context context-type="linenumber">78</context>
+          <context context-type="linenumber">83</context>
         </context-group>
       </trans-unit>
       <trans-unit id="error.initiatorOnly" datatype="html">
@@ -3183,8 +3183,8 @@
         </context-group>
       </trans-unit>
       <trans-unit id="debts.showPaid" datatype="html">
-        <source>Show paid debts</source>
-        <target state="translated">Mostrar deudas pagadas</target>
+        <source>Show paid and cancelled debts</source>
+        <target state="translated">Mostrar deudas pagadas y perdonadas</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/debts/debts-page.html</context>
           <context context-type="linenumber">59,61</context>
@@ -3315,11 +3315,11 @@
         </context-group>
       </trans-unit>
       <trans-unit id="debts.withPaid" datatype="html">
-        <source>Open and paid debts</source>
-        <target state="translated">Deudas abiertas y pagadas</target>
+        <source>Open, paid and cancelled debts</source>
+        <target state="translated">Deudas abiertas, pagadas y perdonadas</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/debts/debts-page.ts</context>
-          <context context-type="linenumber">37</context>
+          <context context-type="linenumber">38</context>
         </context-group>
       </trans-unit>
       <trans-unit id="debts.recordPayment" datatype="html">
@@ -3519,27 +3519,27 @@
         </context-group>
       </trans-unit>
       <trans-unit id="operations.undoPayment" datatype="html">
-        <source>Undo payment</source>
-        <target state="translated">Deshacer pago</target>
+        <source>Undo payment or cancellation</source>
+        <target state="translated">Deshacer pago o perdón</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/debts/operation-actions.ts</context>
-          <context context-type="linenumber">50</context>
+          <context context-type="linenumber">51</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/debts/operation-detail-dialog.ts</context>
-          <context context-type="linenumber">91,93</context>
+          <context context-type="linenumber">97,99</context>
         </context-group>
       </trans-unit>
       <trans-unit id="operations.undoPaymentHint" datatype="html">
-        <source>It was paid (fully or partly): undo the payment to change it.</source>
-        <target state="translated">Se pagó (total o parcialmente): deshaz el pago para cambiarlo.</target>
+        <source>It was paid or cancelled (fully or partly): undo that to change it.</source>
+        <target state="translated">Se pagó o se perdonó (total o parcialmente): deshazlo para cambiarlo.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/debts/operation-actions.ts</context>
-          <context context-type="linenumber">54</context>
+          <context context-type="linenumber">55</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/debts/operation-detail-dialog.ts</context>
-          <context context-type="linenumber">90,91</context>
+          <context context-type="linenumber">96,97</context>
         </context-group>
       </trans-unit>
       <trans-unit id="history.restore" datatype="html">
@@ -3627,8 +3627,8 @@
         </context-group>
       </trans-unit>
       <trans-unit id="operations.hasPayments" datatype="html">
-        <source>Has payments</source>
-        <target state="translated">Tiene pagos</target>
+        <source>Paid or cancelled</source>
+        <target state="translated">Pagada o perdonada</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/debts/operation-detail-dialog.ts</context>
           <context context-type="linenumber">31,33</context>
@@ -6376,6 +6376,154 @@
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/ui/toast-container.ts</context>
           <context context-type="linenumber">38,39</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="kind.debtCancellation" datatype="html">
+        <source>Cancelled debt</source>
+        <target state="translated">Deuda perdonada</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/core/i18n/labels.ts</context>
+          <context context-type="linenumber">43</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/core/i18n/labels.ts</context>
+          <context context-type="linenumber">138</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="debtStatus.cancelled" datatype="html">
+        <source>Cancelled</source>
+        <target state="translated">Perdonada</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/core/i18n/labels.ts</context>
+          <context context-type="linenumber">82</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/debts/debt-detail-dialog.ts</context>
+          <context context-type="linenumber">62,64</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="debts.cancelDebt" datatype="html">
+        <source>Cancel debt</source>
+        <target state="translated">Perdonar deuda</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/debts/cancel-debt-dialog.ts</context>
+          <context context-type="linenumber">87</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/debts/debt-detail-dialog.ts</context>
+          <context context-type="linenumber">78,80</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/debts/debts-page.ts</context>
+          <context context-type="linenumber">131</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="cancelDebt.title" datatype="html">
+        <source>Cancel this debt?</source>
+        <target state="translated">¿Perdonar esta deuda?</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/debts/cancel-debt-dialog.ts</context>
+          <context context-type="linenumber">86</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="cancelDebt.editTitle" datatype="html">
+        <source>Change the cancelled debt</source>
+        <target state="translated">Cambiar la deuda perdonada</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/debts/cancel-debt-dialog.ts</context>
+          <context context-type="linenumber">85</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="cancelDebt.saved" datatype="html">
+        <source>Debt cancelled.</source>
+        <target state="translated">Deuda perdonada.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/debts/cancel-debt-dialog.ts</context>
+          <context context-type="linenumber">121</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="cancelDebt.expense" datatype="html">
+        <source>Nobody pays it and your wallets do not change. It counts as an expense in your reports.</source>
+        <target state="translated">Nadie la paga y tus billeteras no cambian. Cuenta como un gasto en tus informes.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/debts/cancel-debt-dialog.ts</context>
+          <context context-type="linenumber">30,32</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="cancelDebt.income" datatype="html">
+        <source>Nobody pays it and your wallets do not change. It counts as income in your reports.</source>
+        <target state="translated">Nadie la paga y tus billeteras no cambian. Cuenta como un ingreso en tus informes.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/debts/cancel-debt-dialog.ts</context>
+          <context context-type="linenumber">32,34</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="error.debtCancelCreditorOnly" datatype="html">
+        <source>Only the person who is owed the money can cancel this debt.</source>
+        <target state="translated">Solo la persona a la que se le debe el dinero puede perdonar esta deuda.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/core/api/error-messages.ts</context>
+          <context context-type="linenumber">58</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="error.debtNothingToCancel" datatype="html">
+        <source>Nothing is left of this debt.</source>
+        <target state="translated">No queda nada por pagar de esta deuda.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/core/api/error-messages.ts</context>
+          <context context-type="linenumber">59</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="error.debtCancelAmount" datatype="html">
+        <source>The amount of a cancelled debt cannot change: delete the cancellation instead.</source>
+        <target state="translated">El monto de una deuda perdonada no se puede cambiar: elimina el perdón.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/core/api/error-messages.ts</context>
+          <context context-type="linenumber">61</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="operations.deleteCancellation" datatype="html">
+        <source>The debt will be owed again. It stays in the history. Linked people involved have to confirm it.</source>
+        <target state="translated">La deuda se vuelve a deber. Queda en el historial. Las personas vinculadas tienen que confirmarlo.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/debts/operation-actions.ts</context>
+          <context context-type="linenumber">94</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="operations.cancels" datatype="html">
+        <source>What it cancels</source>
+        <target state="translated">Qué perdona</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/debts/operation-detail-dialog.ts</context>
+          <context context-type="linenumber">68,70</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="operations.cancellationSummary" datatype="html">
+        <source>Debt of <x id="DEBTOR" equiv-text="{{ o.fromName // i18n(ph=&quot;debtor&quot;) }}"/> to <x id="CREDITOR" equiv-text="{{ o.toName // i18n(ph=&quot;creditor&quot;) }}"/></source>
+        <target state="translated">Deuda de <x id="DEBTOR" equiv-text="{{ o.fromName // i18n(ph=&quot;debtor&quot;) }}"/> con <x id="CREDITOR" equiv-text="{{ o.toName // i18n(ph=&quot;creditor&quot;) }}"/></target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/debts/operation-detail-dialog.ts</context>
+          <context context-type="linenumber">39,40</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/debts/operations-list.ts</context>
+          <context context-type="linenumber">122</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="debtDetail.cancelled" datatype="html">
+        <source><x id="AMOUNT" equiv-text="{{ debt.cancelled | money: debt.currency // i18n(ph=&quot;amount&quot;) }}"/> cancelled: it will not be paid and no wallet changed.</source>
+        <target state="translated"><x id="AMOUNT" equiv-text="{{ debt.cancelled | money: debt.currency // i18n(ph=&quot;amount&quot;) }}"/> perdonados: no se van a pagar y ninguna billetera cambió.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/debts/debt-detail-dialog.ts</context>
+          <context context-type="linenumber">47,48</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="history.cancelledDebt" datatype="html">
+        <source>Cancelled <x id="AMOUNT" equiv-text="{{ allocation.amount | money: version.currency // i18n(ph=&quot;amount&quot;) }}"/> of <x id="DEBT" equiv-text="{{ allocation.description || &apos;—&apos; // i18n(ph=&quot;debt&quot;) }}"/> (<x id="TOTAL" equiv-text="{{ allocation.debtAmount | money: version.currency // i18n(ph=&quot;total&quot;) }}"/>)</source>
+        <target state="translated">Perdonó <x id="AMOUNT" equiv-text="{{ allocation.amount | money: version.currency // i18n(ph=&quot;amount&quot;) }}"/> de <x id="DEBT" equiv-text="{{ allocation.description || &apos;—&apos; // i18n(ph=&quot;debt&quot;) }}"/> (<x id="TOTAL" equiv-text="{{ allocation.debtAmount | money: version.currency // i18n(ph=&quot;total&quot;) }}"/>)</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/debts/operation-history-dialog.ts</context>
+          <context context-type="linenumber">52,53</context>
         </context-group>
       </trans-unit>
     </body>

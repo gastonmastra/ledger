@@ -53,7 +53,12 @@ const byCode: Record<string, () => string> = {
   'books.locked_for_other': () =>
     $localize`:@@error.booksLockedForOther:Someone involved closed their books for that date, so it cannot change.`,
   'debt.settled': () =>
-    $localize`:@@error.debtPaid:It was already paid (fully or partly). Change or delete those payments first, then change it.`,
+    $localize`:@@error.debtPaid:It was already paid or cancelled (fully or partly). Change or delete those payments or the cancellation first, then change it.`,
+  'debt.cancel_creditor_only': () =>
+    $localize`:@@error.debtCancelCreditorOnly:Only the person who is owed the money can cancel this debt.`,
+  'debt.nothing_to_cancel': () => $localize`:@@error.debtNothingToCancel:Nothing is left of this debt.`,
+  'debt.cancel_amount': () =>
+    $localize`:@@error.debtCancelAmount:The amount of a cancelled debt cannot change: delete the cancellation instead.`,
   'payment.pending': () =>
     $localize`:@@error.paymentPending:Another payment with this person is being recorded or changed. Try again once it is done.`,
   'payment.nothing': () => $localize`:@@error.paymentNothing:There is nothing to pay: enter an amount.`,
@@ -75,7 +80,7 @@ const byCode: Record<string, () => string> = {
   'operation.not_current': () => $localize`:@@error.notCurrent:Only the current version can be changed.`,
   'operation.not_latest': () => $localize`:@@error.notLatest:Only the latest version can be restored.`,
   'operation.not_restorable': () =>
-    $localize`:@@error.settlementNotRestorable:A deleted settlement cannot be restored: settle the debts again instead.`,
+    $localize`:@@error.settlementNotRestorable:A deleted payment or cancellation cannot be restored: pay or cancel the debt again instead.`,
   'operation.initiator_only': () =>
     $localize`:@@error.initiatorOnly:Only the person who recorded it can change the currency.`,
   'transaction.not_current': () => $localize`:@@error.notCurrent:Only the current version can be changed.`,

@@ -28,14 +28,16 @@ export type OperationAction = 'edit' | 'delete' | 'undoPayment' | 'restore' | 'h
             <ui-badge tone="danger" i18n="@@operations.disputed">Disputed</ui-badge>
           }
           @if (o.blockedReason === 'debt.settled') {
-            <ui-badge i18n="@@operations.hasPayments">Has payments</ui-badge>
+            <ui-badge i18n="@@operations.hasPayments">Paid or cancelled</ui-badge>
           }
         </div>
         <div class="flex items-baseline justify-between gap-4">
           <span class="text-muted">{{ o.occurredAt | date: 'medium' }}</span>
           <span class="text-2xl font-semibold tabular-nums">{{ o.total | money: o.currency }}</span>
         </div>
-        @if (o.kind !== 'Split') {
+        @if (o.kind === 'DebtCancellation') {
+          <p i18n="@@operations.cancellationSummary">Debt of {{ o.fromName // i18n(ph="debtor") }} to {{ o.toName // i18n(ph="creditor") }}</p>
+        } @else if (o.kind !== 'Split') {
           <p>{{ o.fromName }} → {{ o.toName }}</p>
         }
         @if (!o.recordedByMe) {
@@ -62,7 +64,11 @@ export type OperationAction = 'edit' | 'delete' | 'undoPayment' | 'restore' | 'h
         }
         @if (o.allocations?.length || o.extraAmount) {
           <section>
-            <h3 class="mb-1 font-semibold" i18n="@@payment.preview">What it pays</h3>
+            @if (o.kind === 'DebtCancellation') {
+              <h3 class="mb-1 font-semibold" i18n="@@operations.cancels">What it cancels</h3>
+            } @else {
+              <h3 class="mb-1 font-semibold" i18n="@@payment.preview">What it pays</h3>
+            }
             @for (allocation of o.allocations; track allocation.debtId) {
               <p class="flex justify-between gap-4">
                 <span>{{ allocation.description || '—' }} <span class="text-xs text-muted">· {{ allocation.occurredAt | date: 'mediumDate' }}</span></span>
@@ -87,8 +93,8 @@ export type OperationAction = 'edit' | 'delete' | 'undoPayment' | 'restore' | 'h
         </button>
         @if (o.blockedReason === 'debt.settled' && o.status === 'Completed') {
           <button uiButton variant="secondary" type="button" (click)="ref.close('undoPayment')"
-                  i18n-title="@@operations.undoPaymentHint" title="It was paid (fully or partly): undo the payment to change it.">
-            <ui-icon name="undo" size="sm" /><ng-container i18n="@@operations.undoPayment">Undo payment</ng-container>
+                  i18n-title="@@operations.undoPaymentHint" title="It was paid or cancelled (fully or partly): undo that to change it.">
+            <ui-icon name="undo" size="sm" /><ng-container i18n="@@operations.undoPayment">Undo payment or cancellation</ng-container>
           </button>
         }
         @if (o.canRestore) {

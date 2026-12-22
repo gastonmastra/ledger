@@ -9,6 +9,7 @@ import { debtStatusLabel } from '../../core/i18n/labels';
 import { ActionsMenu, Badge, Button, Card, DialogService, EmptyState, Icon, MenuAction, MoneyPipe, PageHeader, RowAction, Spinner, Table } from '../../ui';
 import { amountClass } from '../shared/amount';
 import { SplitDialog, SplitDialogData } from '../shared/split-dialog';
+import { CancelDebtDialog, CancelDebtDialogData } from './cancel-debt-dialog';
 import { FriendPaidDialog, LendDialog } from './debt-dialogs';
 import { DebtAction, DebtDetailDialog } from './debt-detail-dialog';
 import { InitialDebtDialog } from './initial-debt-dialog';
@@ -34,7 +35,7 @@ export class DebtsPage {
   protected readonly amountClass = amountClass;
 
   protected readonly openHeading = $localize`:@@debts.open:Open debts`;
-  protected readonly historyHeading = $localize`:@@debts.withPaid:Open and paid debts`;
+  protected readonly historyHeading = $localize`:@@debts.withPaid:Open, paid and cancelled debts`;
 
   /** Also show the debts that were fully paid (history). */
   protected readonly showPaid = signal(false);
@@ -112,15 +113,22 @@ export class DebtsPage {
 
   /** A debt with its payments; from there, open what created it. */
   protected async openDebt(debt: Debt): Promise<void> {
-    if (await this.dialogs.open<DebtAction, Debt>(DebtDetailDialog, debt) === 'operation') {
-      await this.operations.open(debt.operationId);
-    }
+    const action = await this.dialogs.open<DebtAction, Debt>(DebtDetailDialog, debt);
+
+    if (action === 'operation') await this.operations.open(debt.operationId);
+    else if (action === 'cancel') await this.cancelDebt(debt);
+  }
+
+  /** Closes what is left of a debt that will not be paid; no wallet changes. */
+  protected async cancelDebt(debt: Debt): Promise<void> {
+    await this.dialogs.open<boolean, CancelDebtDialogData>(CancelDebtDialog, { debt });
   }
 
   protected debtMenu(debt: Debt): MenuAction[] {
     return [
-      { label: $localize`:@@debts.payments:Payments`, icon: 'list', run: () => this.openDebt(debt), hidden: !debt.paid },
+      { label: $localize`:@@debts.payments:Payments`, icon: 'list', run: () => this.openDebt(debt), hidden: !debt.paid && !debt.cancelled },
       { label: $localize`:@@debtDetail.operation:What created it`, icon: 'scale', run: () => this.operations.open(debt.operationId) },
+      { label: $localize`:@@debts.cancelDebt:Cancel debt`, icon: 'close', run: () => this.cancelDebt(debt), hidden: !debt.canCancel },
     ];
   }
 

@@ -53,7 +53,7 @@ const PAGE_SIZE = 10;
                     <ui-badge tone="danger" i18n="@@operations.disputed">Disputed</ui-badge>
                   }
                   @if (operation.blockedReason === 'debt.settled') {
-                    <ui-badge i18n="@@operations.hasPayments">Has payments</ui-badge>
+                    <ui-badge i18n="@@operations.hasPayments">Paid or cancelled</ui-badge>
                   }
                 </div>
                 <p class="mt-1 text-sm font-medium">{{ operation.description || summary(operation) }}</p>
@@ -118,6 +118,8 @@ export class OperationsList {
         const people = operation.shares.length;
         return $localize`:@@operations.splitSummary:Paid by ${payers}:payers:, shared by ${people}:count: people`;
       }
+      case 'DebtCancellation':
+        return $localize`:@@operations.cancellationSummary:Debt of ${operation.fromName ?? ''}:DEBTOR: to ${operation.toName ?? ''}:CREDITOR:`;
       default:
         return `${operation.fromName ?? ''} → ${operation.toName ?? ''}`;
     }
