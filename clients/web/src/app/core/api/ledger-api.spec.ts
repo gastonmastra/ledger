@@ -43,14 +43,24 @@ describe('LedgerApi', () => {
     expect(http.expectOne('/api/debts/d1/payments').request.method).toBe('GET');
   });
 
-  it('posts group settlements', () => {
-    const body = { groupId: 'g1', fromPersonId: 'p1', toPersonId: 'p2', currency: 'EUR' as const, walletId: 'w1' };
-    api.settle(body).subscribe();
+  it('manages tags, tags a transaction and filters by tag', () => {
+    api.createTag('Rome').subscribe();
+    expect(http.expectOne('/api/tags').request.body).toEqual({ name: 'Rome' });
 
-    const request = http.expectOne('/api/debts/settlements');
-    expect(request.request.method).toBe('POST');
-    expect(request.request.body).toEqual(body);
-    request.flush({ id: 'op', kind: 'Settlement', status: 'Pending' });
+    api.renameTag('t1', 'Rome 2026').subscribe();
+    expect(http.expectOne('/api/tags/t1').request.method).toBe('PUT');
+
+    api.deleteTag('t1').subscribe();
+    expect(http.expectOne('/api/tags/t1').request.method).toBe('DELETE');
+
+    api.setTransactionTags('x1', ['t1', 't2']).subscribe();
+    const put = http.expectOne('/api/transactions/x1/tags');
+    expect(put.request.method).toBe('PUT');
+    expect(put.request.body).toEqual({ tagIds: ['t1', 't2'] });
+
+    api.transactions({ page: 1, pageSize: 10, tagId: 't1' }).subscribe();
+    const list = http.expectOne((r) => r.url === '/api/transactions');
+    expect(list.request.params.get('tagId')).toBe('t1');
   });
 
   it('answers and cancels link requests, and asks Debts for the preview', () => {

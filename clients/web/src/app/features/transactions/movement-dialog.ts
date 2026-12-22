@@ -6,6 +6,7 @@ import { firstValueFrom } from 'rxjs';
 import { LedgerApi } from '../../core/api/ledger-api';
 import { Transaction } from '../../core/api/models';
 import { Button, DateTimeInput, DialogLayout, FormField, Input, MoneyPipe, ReasonField, nowIso } from '../../ui';
+import { TagPicker } from '../shared/tag-picker';
 
 export type MovementKind = 'income' | 'expense';
 
@@ -18,7 +19,7 @@ export type MovementDialogData = MovementKind | { kind: MovementKind; edit: Tran
  */
 @Component({
   selector: 'app-movement-dialog',
-  imports: [ReactiveFormsModule, DialogLayout, FormField, Input, Button, MoneyPipe, DateTimeInput, ReasonField],
+  imports: [ReactiveFormsModule, DialogLayout, FormField, Input, Button, MoneyPipe, DateTimeInput, ReasonField, TagPicker],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <form [formGroup]="form" (ngSubmit)="save()">
@@ -47,6 +48,7 @@ export type MovementDialogData = MovementKind | { kind: MovementKind; edit: Tran
           <ui-form-field i18n-label="@@movement.description" label="Description">
             <input uiInput formControlName="description" maxlength="500" />
           </ui-form-field>
+          <app-tag-picker [(selected)]="tagIds" />
           <ui-form-field i18n-label="@@ui.when" label="When">
             <ui-datetime-input formControlName="occurredAt" />
           </ui-form-field>
@@ -69,6 +71,7 @@ export class MovementDialog {
   protected readonly editing: Transaction | null = typeof this.data === 'string' ? null : this.data.edit;
   protected readonly ref = inject<DialogRef<boolean>>(DialogRef);
   protected readonly saving = signal(false);
+  protected readonly tagIds = signal<string[]>(this.editing?.tags.map((t) => t.id) ?? []);
 
   protected readonly heading = this.editing
     ? this.kind === 'income'
@@ -121,9 +124,12 @@ export class MovementDialog {
 
     try {
       if (this.editing) {
+        // Tags belong to every version: first them, so a failure can be retried on the current one.
+        await firstValueFrom(this.api.setTransactionTags(this.editing.id, this.tagIds()));
         await firstValueFrom(this.api.reviseTransaction(this.editing.id, { ...body, reason: value.reason.trim() }));
       } else {
-        await firstValueFrom(this.kind === 'income' ? this.api.recordIncome(body) : this.api.recordExpense(body));
+        const tagged = { ...body, tagIds: this.tagIds() };
+        await firstValueFrom(this.kind === 'income' ? this.api.recordIncome(tagged) : this.api.recordExpense(tagged));
       }
       this.ref.close(true);
     } catch {

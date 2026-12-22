@@ -11,7 +11,7 @@ import { OperationActions } from './operation-actions';
 
 const PAGE_SIZE = 10;
 
-/** Loans, existing debts, splits and settlements (of a group, if given), with edit, delete and history. */
+/** Loans, existing debts, splits and payments, with edit, delete and history. */
 @Component({
   selector: 'app-operations-list',
   imports: [DatePipe, RouterLink, Card, Badge, EmptyState, Spinner, Pagination, MoneyPipe, ActionsMenu, RowAction],
@@ -36,7 +36,7 @@ const PAGE_SIZE = 10;
                 <div class="flex flex-wrap items-center gap-2">
                   <span class="text-sm text-muted tabular-nums">{{ operation.occurredAt | date: 'medium' }}</span>
                   <ui-badge tone="primary">{{ kindLabel(operation.kind) }}</ui-badge>
-                  @if (operation.groupName && !groupId()) {
+                  @if (operation.groupName) {
                     <ui-badge>{{ operation.groupName }}</ui-badge>
                   }
                   @if (!isCurrent(operation)) {
@@ -81,8 +81,6 @@ export class OperationsList {
   protected readonly actions = inject(OperationActions);
 
   readonly heading = input.required<string>();
-  /** Only this group's expenses and payments; without it, everything outside groups too. */
-  readonly groupId = input<string | null>(null);
 
   protected readonly page = signal(1);
   protected readonly includeHistory = signal(false);
@@ -91,14 +89,12 @@ export class OperationsList {
 
   protected readonly operations = rxResource({
     params: () => ({
-      groupId: this.groupId(),
       page: this.page(),
       includeHistory: this.includeHistory(),
       version: this.changes.version(),
     }),
     stream: ({ params }) =>
       this.api.operations({
-        groupId: params.groupId,
         page: params.page,
         pageSize: PAGE_SIZE,
         includeHistory: params.includeHistory,

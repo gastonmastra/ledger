@@ -7,7 +7,7 @@ import { amountClass } from '../shared/amount';
 
 export interface PersonDebtsData {
   balance: ContactDebts;
-  /** Their open debts (outside groups) in that currency. */
+  /** Their open debts in that currency. */
   debts: Debt[];
 }
 
@@ -45,7 +45,7 @@ export type PersonDebtsResult = 'pay' | Debt;
               </span>
               <span class="text-right tabular-nums" [class]="debt.direction === 'OwedToMe' ? 'text-success' : 'text-danger'">
                 {{ debt.remaining | money: debt.currency }}
-                @if (debt.isPartiallyPaid) {
+                @if (debt.remaining < debt.amount) {
                   <span class="block text-xs text-muted" i18n="@@debts.ofOriginal">of {{ debt.amount | money: debt.currency }}</span>
                 }
               </span>

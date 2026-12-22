@@ -74,6 +74,9 @@ export type OperationAction = 'edit' | 'delete' | 'undoPayment' | 'restore' | 'h
             }
           </section>
         }
+        @if (o.blockedReason === 'operation.group_closed') {
+          <p class="text-muted" i18n="@@operations.groupClosed">It belongs to an old group, whose balance became debts per person. It is kept as history and cannot change.</p>
+        }
         @if (o.rejectionReason) {
           <p class="text-danger">{{ o.rejectionReason }}</p>
         }

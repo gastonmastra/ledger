@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
+import { ActivatedRoute } from '@angular/router';
 import { DatePipe } from '@angular/common';
 import { LedgerApi } from '../../core/api/ledger-api';
 import { Transaction, TransactionFilter } from '../../core/api/models';
@@ -28,6 +29,7 @@ import {
 } from '../../ui';
 import { amountClass } from '../shared/amount';
 import { OperationActions } from '../debts/operation-actions';
+import { TagsDialog } from '../shared/tags-dialog';
 import { MovementDialog, MovementDialogData, MovementKind } from './movement-dialog';
 import { TransactionAction, TransactionDetailData, TransactionDetailDialog } from './transaction-detail-dialog';
 import { TransactionFilters, TransactionFiltersData, TransactionFiltersPanel } from './transaction-filters-panel';
@@ -36,7 +38,7 @@ import { TransferDialog } from './transfer-dialog';
 
 type Filters = TransactionFilters;
 
-const EMPTY_FILTERS: Filters = { walletId: '', categoryId: '', contactId: '', from: '', to: '' };
+const EMPTY_FILTERS: Filters = { walletId: '', categoryId: '', contactId: '', tagId: '', from: '', to: '' };
 const PAGE_SIZE = 15;
 
 @Component({
@@ -68,7 +70,11 @@ export class TransactionsPage {
   private readonly confirm = inject(ConfirmService);
   private readonly operations = inject(OperationActions);
 
-  protected readonly filters = signal<Filters>({ ...EMPTY_FILTERS });
+  protected readonly filters = signal<Filters>({
+    ...EMPTY_FILTERS,
+    // From the Tags page: only what has that tag.
+    tagId: inject(ActivatedRoute).snapshot.queryParamMap.get('tag') ?? '',
+  });
   protected readonly page = signal(1);
   /** Also show changed and deleted versions and their reversals. */
   protected readonly includeHistory = signal(false);
@@ -80,6 +86,7 @@ export class TransactionsPage {
   protected readonly wallets = rxResource({ stream: () => this.api.wallets(true) });
   protected readonly categories = rxResource({ stream: () => this.api.categories(true) });
   protected readonly contacts = rxResource({ stream: () => this.api.contacts() });
+  protected readonly tags = rxResource({ params: () => this.changes.version(), stream: () => this.api.tags() });
 
   protected readonly transactions = rxResource({
     params: () => ({
@@ -106,6 +113,7 @@ export class TransactionsPage {
     if (f.walletId) chips.push({ key: 'walletId', label: $localize`:@@transactions.chipWallet:Wallet: ${name(this.wallets.value(), f.walletId)}:name:` });
     if (f.categoryId) chips.push({ key: 'categoryId', label: $localize`:@@transactions.chipCategory:Category: ${name(this.categories.value(), f.categoryId)}:name:` });
     if (f.contactId) chips.push({ key: 'contactId', label: $localize`:@@transactions.chipContact:Contact: ${name(this.contacts.value(), f.contactId)}:name:` });
+    if (f.tagId) chips.push({ key: 'tagId', label: $localize`:@@transactions.chipTag:Tag: ${name(this.tags.value(), f.tagId)}:name:` });
     if (f.from) chips.push({ key: 'from', label: $localize`:@@transactions.chipFrom:From ${f.from}:date:` });
     if (f.to) chips.push({ key: 'to', label: $localize`:@@transactions.chipTo:To ${f.to}:date:` });
     if (this.includeHistory()) chips.push({ key: 'history', label: $localize`:@@transactions.showChanges:Show changes` });
@@ -120,6 +128,7 @@ export class TransactionsPage {
       wallets: this.wallets.value() ?? [],
       categories: this.categories.value() ?? [],
       contacts: this.contacts.value() ?? [],
+      tags: this.tags.value() ?? [],
       set: (key, value) => this.setFilter(key, value),
       toggleHistory: () => this.toggleHistory(),
       clear: () => this.clearFilters(),
@@ -146,6 +155,7 @@ export class TransactionsPage {
   protected menu(transaction: Transaction): MenuAction[] {
     return [
       { label: $localize`:@@ui.edit:Edit`, icon: 'pencil', run: () => this.edit(transaction), hidden: !transaction.editable },
+      { label: $localize`:@@tags.title:Tags`, icon: 'tag', run: () => this.changeTags(transaction), hidden: !this.canTag(transaction) },
       { label: $localize`:@@ui.delete:Delete`, icon: 'trash', run: () => this.remove(transaction), hidden: !transaction.deletable, danger: true },
       {
         label: $localize`:@@transactions.openOperation:Operation`,
@@ -167,6 +177,7 @@ export class TransactionsPage {
 
     switch (action) {
       case 'edit': return this.edit(transaction);
+      case 'tags': return this.changeTags(transaction);
       case 'delete': return this.remove(transaction);
       case 'operation': return this.openOperation(transaction);
       case 'history': return this.history(transaction);
@@ -199,6 +210,15 @@ export class TransactionsPage {
       this.toasts.success($localize`:@@transactions.corrected:Corrected. The previous version is kept in the history.`);
       this.changes.notify();
     }
+  }
+
+  protected canTag(transaction: Transaction): boolean {
+    return transaction.taggable && transaction.status === 'Current';
+  }
+
+  /** Tags are private and not part of the books: changing them records no new version. */
+  protected async changeTags(transaction: Transaction): Promise<void> {
+    if (await this.dialogs.open<boolean, Transaction>(TagsDialog, transaction)) this.changes.notify();
   }
 
   protected async remove(transaction: Transaction): Promise<void> {
@@ -274,6 +294,7 @@ function toQuery(filters: Filters, page: number): TransactionFilter {
     walletId: filters.walletId || null,
     categoryId: filters.categoryId || null,
     contactId: filters.contactId || null,
+    tagId: filters.tagId || null,
     // Dates are inclusive days in the user's time zone.
     from: filters.from ? new Date(`${filters.from}T00:00:00`).toISOString() : null,
     to: filters.to ? new Date(`${filters.to}T23:59:59.999`).toISOString() : null,

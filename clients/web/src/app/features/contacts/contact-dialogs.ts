@@ -78,9 +78,9 @@ export class LinkContactDialog {
   protected readonly ref = inject<DialogRef<Contact>>(DialogRef);
   protected readonly saving = signal(false);
 
-  /** A contact already used in debts or groups needs the user's approval: their books get the shared history. */
+  /** A contact already used in debts needs the user's approval: their books get the shared history. */
   protected readonly description = this.contact.isInUse
-    ? $localize`:@@contacts.linkRequestDescription:${this.contact.name}:name: already has debts or groups with you. They will be asked to accept: once they do, that history is copied into their account and you share everything from then on.`
+    ? $localize`:@@contacts.linkRequestExplanation:${this.contact.name}:name: already has debts with you. They will be asked to accept: once they do, that history is copied into their account and you share everything from then on.`
     : $localize`:@@contacts.linkDescription:Debts you share with this contact will also appear in their account.`;
   protected readonly submitLabel = this.contact.isInUse
     ? $localize`:@@contacts.sendLinkRequest:Send request`

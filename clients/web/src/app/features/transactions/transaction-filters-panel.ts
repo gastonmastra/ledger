@@ -1,13 +1,14 @@
 import { DIALOG_DATA, DialogRef } from '@angular/cdk/dialog';
 import { ChangeDetectionStrategy, Component, Signal, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Category, Contact, Wallet } from '../../core/api/models';
+import { Category, Contact, Tag, Wallet } from '../../core/api/models';
 import { Button, DialogLayout, FormField, Input } from '../../ui';
 
 export interface TransactionFilters {
   walletId: string;
   categoryId: string;
   contactId: string;
+  tagId: string;
   from: string;
   to: string;
 }
@@ -19,6 +20,7 @@ export interface TransactionFiltersData {
   wallets: Wallet[];
   categories: Category[];
   contacts: Contact[];
+  tags: Tag[];
   set: (key: keyof TransactionFilters, value: string) => void;
   toggleHistory: () => void;
   clear: () => void;
@@ -53,6 +55,14 @@ export interface TransactionFiltersData {
             <option value="" i18n="@@ui.all">All</option>
             @for (contact of data.contacts; track contact.id) {
               <option [value]="contact.id">{{ contact.name }}</option>
+            }
+          </select>
+        </ui-form-field>
+        <ui-form-field i18n-label="@@transactions.filterTag" label="Tag">
+          <select uiInput [ngModel]="data.filters().tagId" (ngModelChange)="data.set('tagId', $event)">
+            <option value="" i18n="@@ui.all">All</option>
+            @for (tag of data.tags; track tag.id) {
+              <option [value]="tag.id">{{ tag.name }}</option>
             }
           </select>
         </ui-form-field>

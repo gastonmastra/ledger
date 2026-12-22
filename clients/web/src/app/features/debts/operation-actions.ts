@@ -12,7 +12,6 @@ import { InitialDebtDialog } from './initial-debt-dialog';
 import { OperationAction, OperationDetailDialog } from './operation-detail-dialog';
 import { OperationHistoryDialog, OperationHistoryResult } from './operation-history-dialog';
 import { PaymentDialog, PaymentDialogData } from './payment-dialog';
-import { SettlementEditDialog } from './settlement-edit-dialog';
 
 /**
  * Edit, delete, restore and history of loans, existing debts, splits and settlements, shared by
@@ -68,14 +67,12 @@ export class OperationActions {
         await this.dialogs.open(InitialDebtDialog, operation);
         break;
       case 'Settlement':
-        // Outside groups it is a payment: its amount can change. A group settlement only its date and wallet.
-        if (operation.groupId) await this.dialogs.open(SettlementEditDialog, operation);
-        else await this.dialogs.open<boolean, PaymentDialogData>(PaymentDialog, { edit: operation }, 'lg');
+        await this.dialogs.open<boolean, PaymentDialogData>(PaymentDialog, { edit: operation }, 'lg');
         break;
       case 'Split':
         await this.dialogs.open<boolean, SplitDialogData>(
           SplitDialog,
-          { groupId: operation.groupId, people: await this.splitPeople(operation), edit: operation },
+          { people: await this.splitPeople(operation), edit: operation },
           'lg',
         );
         break;
@@ -130,27 +127,20 @@ export class OperationActions {
     await this.delete(await firstValueFrom(this.api.operation(settlementId)));
   }
 
-  /** People to choose from when changing a split: its own people plus mine (or the group's members). */
+  /** People to choose from when changing a split: its own people plus mine. */
   private async splitPeople(operation: OperationDetails): Promise<SplitPerson[]> {
     const me = this.currentUser.me.value() ?? (await firstValueFrom(this.api.me()));
     const people = new Map<string, SplitPerson>();
 
-    if (operation.groupId) {
-      const group = await firstValueFrom(this.api.group(operation.groupId));
-      for (const member of group.members) {
-        people.set(member.personId, { personId: member.personId, name: member.displayName, isMe: member.isMe });
-      }
-    } else {
-      for (const person of [...operation.payers, ...operation.shares]) {
-        people.set(person.personId, { personId: person.personId, name: person.name, isMe: person.personId === me.personId });
-      }
+    for (const person of [...operation.payers, ...operation.shares]) {
+      people.set(person.personId, { personId: person.personId, name: person.name, isMe: person.personId === me.personId });
+    }
 
-      // Only whoever recorded it can add their own contacts (the others are not in their circle).
-      if (operation.recordedByMe) {
-        for (const contact of await firstValueFrom(this.api.contacts())) {
-          if (!people.has(contact.personId)) {
-            people.set(contact.personId, { personId: contact.personId, name: contact.name, isMe: false });
-          }
+    // Only whoever recorded it can add their own contacts (the others are not in their circle).
+    if (operation.recordedByMe) {
+      for (const contact of await firstValueFrom(this.api.contacts())) {
+        if (!people.has(contact.personId)) {
+          people.set(contact.personId, { personId: contact.personId, name: contact.name, isMe: false });
         }
       }
     }

@@ -92,7 +92,7 @@
       </ui-card>
     }
 
-    <ui-card i18n-heading="@@dashboard.people" heading="People and groups" [padded]="false">
+    <ui-card i18n-heading="@@dashboard.byPerson" heading="People" [padded]="false">
       <a card-actions uiButton variant="ghost" size="sm" routerLink="/debts" i18n="@@ui.manage">Manage</a>
       @if (data.counterparties.length === 0) {
         <ui-empty-state i18n-message="@@dashboard.noDebts" message="Nobody owes you anything and you owe nothing." />
@@ -103,9 +103,6 @@
               <tr>
                 <td>
                   {{ item.name }}
-                  @if (item.kind === 'Group') {
-                    <ui-badge class="ml-1" i18n="@@dashboard.group">group</ui-badge>
-                  }
                 </td>
                 <td class="text-right tabular-nums" [class]="amountClass(item.net)">
                   @if (item.net >= 0) {

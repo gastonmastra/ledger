@@ -21,7 +21,7 @@ const byCode: Record<string, () => string> = {
   'contact.user_not_found': () =>
     $localize`:@@error.userNotFound:No registered user has that email. They must log in to Ledger once first.`,
   'contact.in_use': () =>
-    $localize`:@@error.contactInUse:This contact already has debts or groups. Add a new contact with the user's email instead.`,
+    $localize`:@@error.contactAlreadyInUse:This contact already has debts. Add a new contact with the user's email instead.`,
   'contact.self': () => $localize`:@@error.contactSelf:You cannot add yourself as a contact.`,
   'split.no_debts': () =>
     $localize`:@@error.splitNoDebts:Nobody owes anything in this split. Record it as a regular expense instead.`,
@@ -30,12 +30,8 @@ const byCode: Record<string, () => string> = {
   'split.payers_total': () => $localize`:@@error.payersTotal:What the payers paid must add up to the total.`,
   'split.unknown_person': () =>
     $localize`:@@error.unknownPerson:One of the people is not available yet. Try again in a moment.`,
-  'settlement.not_suggested': () =>
-    $localize`:@@error.notSuggested:That payment is no longer suggested. Refresh the group balances.`,
   'adjustment.no_difference': () =>
     $localize`:@@error.noDifference:The wallet already has that balance: there is nothing to adjust.`,
-  'group.member_has_activity': () =>
-    $localize`:@@error.memberHasActivity:This member already took part in group expenses and cannot be removed.`,
   'investment.trade_pending': () =>
     $localize`:@@error.tradePending:Another trade of this asset is still being recorded. Try again in a moment.`,
   'investment.backdated': () =>
@@ -68,6 +64,14 @@ const byCode: Record<string, () => string> = {
   'payment.incomplete': () => $localize`:@@error.paymentIncomplete:Choose the person, the currency and who paid.`,
   'operation.change_pending': () =>
     $localize`:@@error.changePending:A change is waiting for confirmation. Try again once it is answered.`,
+  'operation.group_closed': () =>
+    $localize`:@@error.groupClosed:It belongs to an old group, whose balance became debts per person. It is kept as history and cannot change.`,
+  'operation.between_others': () =>
+    $localize`:@@error.betweenOthers:This debt is between two other people: it can only be deleted.`,
+  'tag.name': () => $localize`:@@error.tagName:A tag needs a name of at most 100 characters.`,
+  'tag.unknown': () => $localize`:@@error.tagUnknown:One of the tags does not exist anymore.`,
+  'tag.kind': () => $localize`:@@error.tagKind:Only income, expenses and splits can have tags.`,
+  'tag.duplicate': () => $localize`:@@error.tagDuplicate:You already have a tag with that name.`,
   'operation.not_current': () => $localize`:@@error.notCurrent:Only the current version can be changed.`,
   'operation.not_latest': () => $localize`:@@error.notLatest:Only the latest version can be restored.`,
   'operation.not_restorable': () =>

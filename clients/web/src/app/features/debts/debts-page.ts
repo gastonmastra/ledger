@@ -65,7 +65,6 @@ export class DebtsPage {
     if (!me) return;
 
     void this.dialogs.open<boolean, SplitDialogData>(SplitDialog, {
-      groupId: null,
       people: [
         { personId: me.personId, name: me.displayName, isMe: true },
         ...(this.contacts.value() ?? []).map((c) => ({ personId: c.personId, name: c.name, isMe: false })),
@@ -103,7 +102,7 @@ export class DebtsPage {
   /** A person's balance and open debts; from there, record a payment or open a debt. */
   protected async openPerson(balance: ContactDebts): Promise<void> {
     const debts = (this.debts.value()?.debts ?? []).filter(
-      (d) => d.groupId === null && d.status === 'Open' && d.counterpartyPersonId === balance.personId && d.currency === balance.currency,
+      (d) => d.status === 'Open' && d.counterpartyPersonId === balance.personId && d.currency === balance.currency,
     );
     const result = await this.dialogs.open<PersonDebtsResult, PersonDebtsData>(PersonDebtsDialog, { balance, debts });
 
@@ -120,7 +119,7 @@ export class DebtsPage {
 
   protected debtMenu(debt: Debt): MenuAction[] {
     return [
-      { label: $localize`:@@debts.payments:Payments`, icon: 'list', run: () => this.openDebt(debt), hidden: !!debt.groupId || !debt.paid },
+      { label: $localize`:@@debts.payments:Payments`, icon: 'list', run: () => this.openDebt(debt), hidden: !debt.paid },
       { label: $localize`:@@debtDetail.operation:What created it`, icon: 'scale', run: () => this.operations.open(debt.operationId) },
     ];
   }

@@ -42,13 +42,13 @@ export interface Contact {
   isLinked: boolean;
   origin: ContactOrigin;
   isInUse: boolean;
-  /** A link request waiting for the user's answer (only for contacts already used in debts or groups). */
+  /** A link request waiting for the user's answer (only for contacts already used in debts). */
   pendingLinkRequestId: string | null;
 }
 
 export type LinkRequestStatus = 'Pending' | 'Applying' | 'Applied' | 'Rejected' | 'Cancelled' | 'Failed';
 
-/** Linking a contact that already has debts or groups: the user must accept it. */
+/** Linking a contact that already has debts: the user must accept it. */
 export interface LinkRequest {
   id: string;
   /** Incoming: somebody wants to link one of their contacts to me. Outgoing: I asked. */
@@ -68,7 +68,7 @@ export interface LinkRequest {
 export interface LinkPreviewBalance {
   counterpartyId: string;
   name: string;
-  kind: 'Person' | 'Group';
+  kind: 'Person';
   currency: Currency;
   /** Positive: owed to the user; negative: the user owes it. */
   amount: number;
@@ -79,22 +79,6 @@ export interface LinkPreview {
   requestId: string;
   operations: number;
   balances: LinkPreviewBalance[];
-}
-
-export interface GroupMember {
-  personId: string;
-  displayName: string;
-  userId: string | null;
-  isMe: boolean;
-  hasActivity: boolean;
-}
-
-export interface Group {
-  id: string;
-  name: string;
-  createdBy: string;
-  createdAt: string;
-  members: GroupMember[];
 }
 
 export type TransactionKind =
@@ -112,7 +96,9 @@ export type TransactionKind =
   | 'Reversal'
   | 'InvestmentBuy'
   | 'InvestmentSell'
-  | 'InvestmentOpening';
+  | 'InvestmentOpening'
+  /** The balance an old group left, moved to debts per person when groups were removed. */
+  | 'GroupClosing';
 
 export type AccountPurpose =
   | 'Wallet'
@@ -144,6 +130,18 @@ export interface Posting {
 /** Current: the version that counts. Changed/Deleted: replaced or deleted. Reversal: cancels another one. */
 export type TransactionStatus = 'Current' | 'Changed' | 'Deleted' | 'Reversal';
 
+/** A private label of mine for income, expenses and splits (e.g. a trip). */
+export interface Tag {
+  id: string;
+  name: string;
+}
+
+/** A tag with how many movements have it and what they add up to, per currency. */
+export interface TagSummary extends Tag {
+  count: number;
+  totals: { currency: Currency; income: number; expenses: number }[];
+}
+
 export interface Transaction {
   id: string;
   /** Stable id of the entry: every version of a transaction shares it. */
@@ -159,6 +157,9 @@ export interface Transaction {
   editable: boolean;
   deletable: boolean;
   postings: Posting[];
+  tags: Tag[];
+  /** Only income, expenses and splits can have tags. */
+  taggable: boolean;
 }
 
 export type ChangeAction = 'Edit' | 'Delete' | 'Restore' | 'System';
@@ -220,6 +221,7 @@ export interface TransactionFilter {
   walletId?: string | null;
   categoryId?: string | null;
   contactId?: string | null;
+  tagId?: string | null;
   from?: string | null;
   to?: string | null;
   includeHistory?: boolean;
@@ -289,18 +291,18 @@ export type DebtStatus = 'Pending' | 'Open' | 'Settled' | 'Rejected' | 'Supersed
 export interface Debt {
   id: string;
   operationId: string;
-  groupId: string | null;
-  groupName: string | null;
   counterpartyPersonId: string;
   counterpartyName: string;
   direction: DebtDirection;
   amount: number;
   currency: Currency;
   status: DebtStatus;
-  /** A payment (or a group settlement) still being recorded is paying it. */
+  /** A payment still being recorded is paying it. */
   isSettling: boolean;
-  /** Paid so far (the whole amount once settled). Remaining: what is still owed. */
+  /** Paid with money so far. Remaining: what is still owed. */
   paid: number;
+  /** Cancelled out with debts in the other direction: no money moved. */
+  offset: number;
   remaining: number;
   isPartiallyPaid: boolean;
   /** When the loan, split or existing debt that created it happened. */
@@ -325,30 +327,6 @@ export interface ContactDebts {
 export interface MyDebts {
   debts: Debt[];
   byContact: ContactDebts[];
-}
-
-export interface MemberBalance {
-  personId: string;
-  name: string;
-  currency: Currency;
-  balance: number;
-}
-
-export interface SuggestedPayment {
-  fromPersonId: string;
-  fromName: string;
-  toPersonId: string;
-  toName: string;
-  amount: number;
-  currency: Currency;
-}
-
-export interface GroupBalances {
-  groupId: string;
-  groupName: string;
-  balances: MemberBalance[];
-  suggestedPayments: SuggestedPayment[];
-  debts: Debt[];
 }
 
 export type SplitMethod = 'Equal' | 'Custom' | 'Percent';
@@ -420,7 +398,6 @@ export interface Report {
 }
 
 export interface SplitRequest {
-  groupId?: string | null;
   total: number;
   currency: Currency;
   method: SplitMethod;
@@ -429,24 +406,16 @@ export interface SplitRequest {
   categoryId?: string | null;
   description?: string | null;
   occurredAt?: string | null;
+  /** My tags for my part of it (nobody else sees them). */
+  tagIds?: string[];
 }
 
-/** One suggested payment of a group's simplified balances. */
-export interface SettleRequest {
-  groupId: string;
-  fromPersonId: string;
-  toPersonId: string;
-  currency: Currency;
-  walletId: string | null;
-  occurredAt?: string | null;
-}
-
-/** Debt and Contact: full settlements recorded before partial payments. Payment: debts outside groups. */
+/** Debt and Contact: full settlements recorded before partial payments. GroupPair: payments of old groups. */
 export type SettlementScope = 'Debt' | 'Contact' | 'GroupPair' | 'Payment';
 
 export type PaymentDirection = 'TheyPaidMe' | 'IPaidThem';
 
-/** Money paid between me and a contact (outside groups): it pays our debts oldest first. */
+/** Money paid between me and a contact: it pays our debts oldest first. */
 export interface RecordPaymentRequest {
   contactId: string;
   currency: Currency;
@@ -540,6 +509,7 @@ export interface OperationDetails extends Operation {
   description: string | null;
   currency: Currency;
   total: number;
+  /** Expenses and payments of an old group: kept as history, they cannot change. */
   groupId: string | null;
   groupName: string | null;
   method: SplitMethod | null;
@@ -575,7 +545,6 @@ export interface OperationDetails extends Operation {
 
 export interface OperationFilter {
   kind?: OperationKind | null;
-  groupId?: string | null;
   personId?: string | null;
   includeHistory?: boolean;
   page: number;

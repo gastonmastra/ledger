@@ -7,6 +7,7 @@ import { CURRENCIES, Currency, OperationDetails } from '../../core/api/models';
 import { CurrentUser } from '../../core/current-user';
 import { OperationTracker } from '../../core/operations/operation-tracker';
 import { Button, DateTimeInput, DialogLayout, FormField, Input, MoneyPipe, ReasonField, nowIso } from '../../ui';
+import { TagPicker } from '../shared/tag-picker';
 
 /**
  * Lend money from one of my wallets to a contact. Opened with a loan, it records a new version
@@ -127,7 +128,7 @@ export class LendDialog {
 /** A friend paid something for me: I owe them the amount. */
 @Component({
   selector: 'app-friend-paid-dialog',
-  imports: [ReactiveFormsModule, DialogLayout, FormField, Input, Button, DateTimeInput],
+  imports: [ReactiveFormsModule, DialogLayout, FormField, Input, Button, DateTimeInput, TagPicker],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <form [formGroup]="form" (ngSubmit)="save()">
@@ -164,6 +165,7 @@ export class LendDialog {
               }
             </select>
           </ui-form-field>
+          <app-tag-picker [(selected)]="tagIds" />
           <ui-form-field i18n-label="@@ui.when" label="When">
             <ui-datetime-input formControlName="occurredAt" />
           </ui-form-field>
@@ -181,6 +183,7 @@ export class FriendPaidDialog {
   private readonly tracker = inject(OperationTracker);
   protected readonly ref = inject<DialogRef<boolean>>(DialogRef);
   protected readonly saving = signal(false);
+  protected readonly tagIds = signal<string[]>([]);
   protected readonly currencies = CURRENCIES;
   protected readonly me = inject(CurrentUser).me.value;
   protected readonly contacts = rxResource({ stream: () => this.api.contacts() });
@@ -214,6 +217,7 @@ export class FriendPaidDialog {
           payers: [{ personId: value.contactId, amount: value.amount! }],
           participants: [{ personId: me.personId, value: value.amount! }],
           occurredAt: value.occurredAt,
+          tagIds: this.tagIds(),
         }),
         $localize`:@@friendPaid.saved:Recorded: you owe it to your friend.`,
       );

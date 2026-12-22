@@ -42,6 +42,13 @@
               }
             </div>
             <p class="mt-1 truncate text-sm font-medium">{{ transaction.description || kindLabel(transaction.kind) }}</p>
+            @if (transaction.tags.length) {
+              <p class="mt-1 flex flex-wrap gap-1">
+                @for (tag of transaction.tags; track tag.id) {
+                  <ui-badge>{{ tag.name }}</ui-badge>
+                }
+              </p>
+            }
           </div>
           <div class="text-right text-sm">
             @for (posting of rowPostings(transaction); track $index) {

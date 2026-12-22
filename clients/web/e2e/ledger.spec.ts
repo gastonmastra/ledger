@@ -77,13 +77,13 @@ test.describe('Ledger web', () => {
   });
 });
 
-test.describe('Ledger web: groups', () => {
-  test('splits a group expense and settles the suggested payment', async ({ page }) => {
+test.describe('Ledger web: splits and tags', () => {
+  test('splits an expense with a tag, sees it in the tag and pays the debt', async ({ page }) => {
     await login(page);
 
     const walletName = unique('E2E trip wallet');
     const contactName = unique('E2E Dana');
-    const groupName = unique('E2E trip');
+    const tagName = unique('E2E trip');
     const dialog = page.getByRole('dialog');
 
     await page.goto('wallets');
@@ -99,29 +99,41 @@ test.describe('Ledger web: groups', () => {
     await dialog.getByRole('button', { name: 'Create' }).click();
     await expect(page.getByRole('row', { name: new RegExp(contactName) })).toBeVisible();
 
-    await page.goto('groups');
-    await page.getByRole('button', { name: 'New group' }).click();
-    await dialog.getByLabel('Name').fill(groupName);
-    await dialog.getByLabel(contactName).check();
-    await dialog.getByRole('button', { name: 'Create' }).click();
-    await expect(page.getByRole('heading', { name: groupName })).toBeVisible();
-
-    await page.getByRole('button', { name: 'Add expense' }).click();
+    await page.goto('debts');
+    await page.getByRole('button', { name: 'Split an expense' }).click();
     await dialog.getByLabel('What was it?').fill('E2E dinner');
     await dialog.getByLabel('Total').fill('60');
     await selectOptionContaining(dialog.getByLabel('Paid from'), walletName);
+    // Everybody takes part by default: only me and this contact.
+    const people = dialog.getByRole('checkbox');
+    for (let i = 0; i < (await people.count()); i++) await people.nth(i).uncheck();
+    await dialog.getByRole('checkbox', { name: 'Me', exact: true }).check();
+    await dialog.getByRole('checkbox', { name: contactName }).check();
+    await dialog.getByLabel('New tag name').fill(tagName);
+    await dialog.getByRole('button', { name: 'Add tag' }).click();
+    await expect(dialog.getByRole('button', { name: tagName })).toHaveAttribute('aria-pressed', 'true');
     await dialog.getByRole('button', { name: 'Split', exact: true }).click();
 
     await expect(page.getByText('Expense split: “E2E dinner”.')).toBeVisible({ timeout: 30_000 });
-    const payment = page.getByRole('row', { name: new RegExp(`${contactName} pays Me`) });
-    await expect(payment).toContainText('30.00');
 
-    await payment.getByRole('button', { name: 'Mark as paid' }).click();
+    // The tag adds up my part only, and opens its transactions.
+    await page.getByRole('link', { name: 'Tags' }).first().click();
+    const tagRow = page.getByRole('row', { name: new RegExp(tagName) });
+    await expect(tagRow).toContainText('30.00');
+    await tagRow.click();
+    await expect(page.getByText(`Tag: ${tagName}`)).toBeVisible();
+    await expect(page.getByRole('listitem').filter({ hasText: 'E2E dinner' })).toHaveCount(1);
+
+    // One payment pays what that person owes.
+    await page.goto('debts');
+    const person = page.getByRole('row', { name: new RegExp(contactName) }).first();
+    await expect(person).toContainText('30.00');
+    await person.getByRole('button', { name: 'Record payment' }).click();
     await selectOptionContaining(dialog.getByLabel('Wallet'), walletName);
     await dialog.getByRole('button', { name: 'Record payment' }).click();
 
     await expect(page.getByText('Payment recorded.')).toBeVisible({ timeout: 30_000 });
-    await expect(page.getByText('Everyone is even.')).toBeVisible();
+    await expect(page.getByRole('row', { name: new RegExp(contactName) })).toHaveCount(0);
   });
 
   test('uses the bottom navigation on small screens', async ({ page }) => {

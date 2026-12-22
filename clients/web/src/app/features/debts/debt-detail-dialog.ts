@@ -24,9 +24,6 @@ export type DebtAction = 'operation';
           @if (debt.isPartiallyPaid) {
             <ui-badge tone="warning" i18n="@@debts.partiallyPaid">Partially paid</ui-badge>
           }
-          @if (debt.groupName) {
-            <ui-badge>{{ debt.groupName }}</ui-badge>
-          }
           <span class="text-muted">{{ debt.occurredAt | date: 'mediumDate' }}</span>
         </div>
         <dl class="grid grid-cols-3 gap-2 text-center">
@@ -43,7 +40,10 @@ export type DebtAction = 'operation';
             <dd class="font-semibold tabular-nums">{{ debt.remaining | money: debt.currency }}</dd>
           </div>
         </dl>
-        @if (!debt.groupId) {
+        @if (debt.offset) {
+          <p class="rounded-ui bg-surface-muted p-2" i18n="@@debtDetail.offset">{{ debt.offset | money: debt.currency // i18n(ph="amount") }} cancelled out with what was owed the other way: no money moved.</p>
+        }
+        @if (debt.paid || !debt.offset) {
           <section>
             <h3 class="mb-2 font-semibold" i18n="@@debts.payments">Payments</h3>
             @if (payments.isLoading() && !payments.value()) {
@@ -86,6 +86,6 @@ export class DebtDetailDialog {
     : $localize`:@@debtDetail.youOwe:You owe ${this.debt.counterpartyName}:name:`;
 
   protected readonly payments = rxResource({
-    stream: () => (this.debt.groupId || !this.debt.paid ? of([]) : this.api.debtPayments(this.debt.id)),
+    stream: () => (!this.debt.paid ? of([]) : this.api.debtPayments(this.debt.id)),
   });
 }
