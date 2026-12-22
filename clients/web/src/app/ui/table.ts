@@ -3,11 +3,13 @@ import { ChangeDetectionStrategy, Component } from '@angular/core';
 /**
  * Styled table. Project <thead>/<tbody> as usual:
  * `<ui-table><thead><tr><th>…</th></tr></thead><tbody>…</tbody></ui-table>`.
+ * `relative` keeps absolutely positioned content (sr-only labels) inside the scroll area; without it a wide
+ * table makes the whole page scroll sideways on phones.
  */
 @Component({
   selector: 'ui-table',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'block overflow-x-auto' },
+  host: { class: 'relative block overflow-x-auto' },
   template: `
     <table
       class="w-full border-collapse text-left text-sm

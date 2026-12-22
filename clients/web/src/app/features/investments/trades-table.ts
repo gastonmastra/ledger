@@ -24,39 +24,53 @@ import { PricePipe, QuantityPipe } from './formatting';
       <ui-table>
         <thead>
           <tr>
-            <th i18n="@@investments.date">Date</th>
+            <th class="hidden md:table-cell" i18n="@@investments.date">Date</th>
             @if (showAsset()) {
-              <th i18n="@@trade.asset">Asset</th>
+              <th class="hidden md:table-cell" i18n="@@trade.asset">Asset</th>
             }
             <th i18n="@@investments.trade">Trade</th>
-            <th class="text-right" i18n="@@trade.quantity">Quantity</th>
-            <th class="text-right" i18n="@@investments.unitPrice">Price</th>
+            <th class="hidden text-right md:table-cell" i18n="@@trade.quantity">Quantity</th>
+            <th class="hidden text-right md:table-cell" i18n="@@investments.unitPrice">Price</th>
             <th class="text-right" i18n="@@trade.total">Total</th>
-            <th class="text-right" i18n="@@investments.realized">Realized</th>
+            <th class="hidden text-right md:table-cell" i18n="@@investments.realized">Realized</th>
           </tr>
         </thead>
         <tbody>
           @for (trade of result.items; track trade.id) {
             <tr>
-              <td class="whitespace-nowrap text-muted">{{ trade.occurredAt | date: 'short' }}</td>
+              <td class="hidden whitespace-nowrap text-muted md:table-cell">{{ trade.occurredAt | date: 'short' }}</td>
               @if (showAsset()) {
-                <td>{{ trade.assetSymbol ?? trade.assetName }}</td>
+                <td class="hidden md:table-cell">{{ trade.assetSymbol ?? trade.assetName }}</td>
               }
               <td>
+                <!-- Phones: the hidden columns go under the trade and its total. -->
+                @if (showAsset()) {
+                  <div class="font-medium md:hidden">{{ trade.assetSymbol ?? trade.assetName }}</div>
+                }
                 {{ kindLabel(trade.kind) }}
                 @if (trade.status !== 'Completed') {
                   <ui-badge class="ml-1" [tone]="statusTone(trade)" [attr.title]="trade.rejectionReason">{{ statusLabel(trade.status) }}</ui-badge>
                 }
+                <div class="mt-0.5 text-xs tabular-nums text-muted md:hidden">
+                  <div>{{ trade.quantity | quantity }} × {{ trade.unitPrice | price: trade.currency }}</div>
+                  <div>{{ trade.occurredAt | date: 'short' }}</div>
+                </div>
               </td>
-              <td class="text-right tabular-nums">{{ trade.quantity | quantity }}</td>
-              <td class="text-right tabular-nums">{{ trade.unitPrice | price: trade.currency }}</td>
+              <td class="hidden text-right tabular-nums md:table-cell">{{ trade.quantity | quantity }}</td>
+              <td class="hidden text-right tabular-nums md:table-cell">{{ trade.unitPrice | price: trade.currency }}</td>
               <td class="text-right tabular-nums">
                 {{ trade.total | money: trade.currency }}
                 @if (trade.walletAmount && trade.walletCurrency) {
                   <div class="text-xs text-muted">{{ trade.walletAmount | money: trade.walletCurrency }}</div>
                 }
+                @if (trade.kind === 'Sell') {
+                  <div class="text-xs md:hidden" [class]="amountClass(trade.realizedGain)">
+                    <span class="text-muted" i18n="@@investments.realized">Realized</span>
+                    {{ trade.realizedGain | money: trade.currency: true }}
+                  </div>
+                }
               </td>
-              <td class="text-right tabular-nums" [class]="amountClass(trade.realizedGain)">
+              <td class="hidden text-right tabular-nums md:table-cell" [class]="amountClass(trade.realizedGain)">
                 @if (trade.kind === 'Sell') {
                   {{ trade.realizedGain | money: trade.currency: true }}
                 }

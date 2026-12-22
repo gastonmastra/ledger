@@ -16,7 +16,7 @@ import { TradesTable } from './trades-table';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ui-dialog [heading]="asset.name">
-      <div class="grid gap-6">
+      <div class="grid grid-cols-1 gap-6">
         <section>
           <h3 class="mb-2 text-sm font-semibold" i18n="@@investments.trades">Trades</h3>
           <app-trades-table [assetId]="asset.id" [showAsset]="false" />
@@ -32,8 +32,11 @@ import { TradesTable } from './trades-table';
               <tbody>
                 @for (price of prices.value(); track price.id) {
                   <tr>
-                    <td class="text-muted">{{ price.occurredAt | date: 'short' }}</td>
-                    <td>{{ sideLabel(price.side) }}</td>
+                    <td class="hidden text-muted md:table-cell">{{ price.occurredAt | date: 'short' }}</td>
+                    <td>
+                      {{ sideLabel(price.side) }}
+                      <div class="text-xs text-muted md:hidden">{{ price.occurredAt | date: 'short' }}</div>
+                    </td>
                     <td class="text-right tabular-nums">{{ price.price | price: asset.currency }}</td>
                     <td class="text-right">
                       @if (price.source === 'Trade') {
