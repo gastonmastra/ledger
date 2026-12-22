@@ -25,7 +25,7 @@ public sealed record CloseLinkRequestCommand(Guid RequestId) : ICommand;
 public sealed record LinkPreviewBalanceDto(Guid CounterpartyId, string Name, string Kind, string Currency, decimal Amount);
 
 /// <param name="Operations">How many operations are copied into the user's books (settled ones included).</param>
-/// <param name="Balances">What the user will owe or be owed once linked, per person or group and currency.</param>
+/// <param name="Balances">What the user will owe or be owed once linked, per person and currency.</param>
 public sealed record LinkPreviewDto(Guid RequestId, int Operations, IReadOnlyList<LinkPreviewBalanceDto> Balances);
 
 /// <summary>What accepting a link request would put in my books (the target user, or the owner, may ask).</summary>
@@ -73,7 +73,7 @@ internal sealed class PersonMergeHandlers(
 
         if (copies.Count == 0)
         {
-            // Nothing to copy (e.g. only zero-sum group expenses): apply right away.
+            // Nothing to copy (e.g. only expenses that left no debt): apply right away.
             await ApplyAsync(merge, cancellationToken);
         }
         else
@@ -153,27 +153,18 @@ internal sealed class PersonMergeHandlers(
             request.PersonId,
             request.TargetUserId);
 
-        var groupNames = await dbContext.GroupMembers.AsNoTracking()
-            .Select(m => new { m.GroupId, m.GroupName })
-            .Distinct()
-            .ToDictionaryAsync(g => g.GroupId, g => g.GroupName, cancellationToken);
-
-        var counterparties = copies.SelectMany(c => c.Leg.Positions).Select(p => p.CounterpartyId).Distinct().ToList();
-        var names = await NamesAsync(counterparties.Where(id => !groupNames.ContainsKey(id)), cancellationToken);
+        var names = await NamesAsync(
+            copies.SelectMany(c => c.Leg.Positions).Select(p => p.CounterpartyId).Distinct(), cancellationToken);
 
         var balances = copies
             .SelectMany(c => c.Leg.Positions.Select(p => (Copy: c, Position: p)))
             .GroupBy(x => (x.Position.CounterpartyId, Currency: x.Copy.Operation.Currency.ToString()))
-            .Select(g =>
-            {
-                var isGroup = groupNames.TryGetValue(g.Key.CounterpartyId, out var groupName);
-                return new LinkPreviewBalanceDto(
-                    g.Key.CounterpartyId,
-                    isGroup ? groupName! : names.GetValueOrDefault(g.Key.CounterpartyId, "(unknown)"),
-                    isGroup ? "Group" : "Person",
-                    g.Key.Currency,
-                    g.Sum(x => x.Position.Amount));
-            })
+            .Select(g => new LinkPreviewBalanceDto(
+                g.Key.CounterpartyId,
+                names.GetValueOrDefault(g.Key.CounterpartyId, "(unknown)"),
+                "Person",
+                g.Key.Currency,
+                g.Sum(x => x.Position.Amount)))
             .Where(b => b.Amount != 0)
             .OrderBy(b => b.Currency).ThenBy(b => b.Name)
             .ToList();
@@ -217,16 +208,13 @@ internal sealed class PersonMergeHandlers(
         if (operations.Any(o => o.InvolvedPersonIds.Contains(user)))
             return "You already take part in some of this contact's operations as yourself, so they can't be merged.";
 
-        if (await dbContext.Debts.AnyAsync(
-                d => (d.CreditorPersonId == person || d.DebtorPersonId == person)
-                     && d.Status == DebtStatus.Open && d.SettlementOperationId != null,
-                cancellationToken))
-            return "A debt with this contact is being settled. Try again in a moment.";
-
         var groupsOfPerson = dbContext.GroupMembers.Where(m => m.PersonId == person).Select(m => m.GroupId);
 
+        if (await groupsOfPerson.AnyAsync(id => !dbContext.ClosedGroups.Any(c => c.GroupId == id), cancellationToken))
+            return "A group of this contact is becoming debts between its members. Try again in a moment.";
+
         if (await dbContext.GroupMembers.AnyAsync(m => m.PersonId == user && groupsOfPerson.Contains(m.GroupId), cancellationToken))
-            return "You are already a member of a group where this contact is a member, so they can't be merged.";
+            return "You were a member of a group where this contact was a member too, so they can't be merged.";
 
         return null;
     }
@@ -257,15 +245,12 @@ internal sealed class PersonMergeHandlers(
             .Where(d => d.CreditorPersonId == person || d.DebtorPersonId == person)
             .ToListAsync(cancellationToken);
 
-    /// <summary>The user and every person (not group) the copies put in their books.</summary>
+    /// <summary>The user and every person the copies put in their books.</summary>
     private async Task<List<DebtParty>> PartiesAsync(IReadOnlyList<MergeCopy> copies, Guid user, CancellationToken cancellationToken)
     {
-        var groupIds = copies.Where(c => c.Operation.GroupId is not null).Select(c => c.Operation.GroupId!.Value).ToHashSet();
-
         var people = copies
             .SelectMany(c => c.Leg.Positions)
             .Select(p => p.CounterpartyId)
-            .Where(id => !groupIds.Contains(id))
             .Append(user)
             .Distinct()
             .ToList();

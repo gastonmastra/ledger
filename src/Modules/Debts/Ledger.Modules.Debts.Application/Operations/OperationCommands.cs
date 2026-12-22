@@ -34,7 +34,6 @@ public sealed record SplitParticipant(Guid PersonId, decimal? Value = null);
 
 public sealed record RecordSplitCommand(
     Guid UserId,
-    Guid? GroupId,
     decimal Total,
     string Currency,
     SplitMethod Method,
@@ -46,21 +45,7 @@ public sealed record RecordSplitCommand(
     IReadOnlyList<Guid>? TagIds = null) : ICommand<OperationDto>;
 
 /// <summary>
-/// One suggested payment of a group's simplified balances (debts outside groups are paid with
-/// <see cref="RecordPaymentCommand"/>). WalletId is required whenever money leaves or enters my pocket.
-/// </summary>
-public sealed record SettleCommand(
-    Guid UserId,
-    Guid GroupId,
-    Guid FromPersonId,
-    Guid ToPersonId,
-    string Currency,
-    Guid? WalletId,
-    DateTimeOffset OccurredAt,
-    string? Description) : ICommand<OperationDto>;
-
-/// <summary>
-/// Money paid between me and a contact outside groups, applied to our debts in that currency: mutual debts cancel
+/// Money paid between me and a contact, applied to our debts in that currency: mutual debts cancel
 /// out, then it pays the payer's debts oldest first; anything beyond that becomes a debt of the payee to the payer.
 /// WalletId: the wallet the money left or entered.
 /// </summary>
@@ -75,7 +60,7 @@ public sealed record RecordPaymentCommand(
     string? Description) : ICommand<OperationDto>;
 
 /// <summary>
-/// Records a debt that existed before using Ledger (outside groups). It is neither income nor
+/// Records a debt that existed before using Ledger. It is neither income nor
 /// expense: the balance comes from Opening balances.
 /// </summary>
 public sealed record RecordInitialDebtCommand(
@@ -125,16 +110,6 @@ internal sealed class RecordSplitValidator : AbstractValidator<RecordSplitComman
     }
 }
 
-internal sealed class SettleValidator : AbstractValidator<SettleCommand>
-{
-    public SettleValidator()
-    {
-        RuleFor(x => x.Currency).Must(Currencies.IsSupported).WithMessage("Unsupported currency.");
-        RuleFor(x => x.Description).MaximumLength(DebtOperation.DescriptionMaxLength);
-        RuleFor(x => x.OccurredAt).NotInFuture();
-    }
-}
-
 internal sealed class RecordPaymentValidator : AbstractValidator<RecordPaymentCommand>
 {
     public RecordPaymentValidator()
@@ -153,13 +128,11 @@ internal sealed class OperationHandlers(
     OperationFactory factory,
     OperationLifecycle lifecycle,
     BooksLockGuard locks,
-    GroupBalances groupBalances,
     MergeGuard merges,
     PaymentBook payments)
     : ICommandHandler<RecordLoanCommand, OperationDto>,
       ICommandHandler<RecordSplitCommand, OperationDto>,
       ICommandHandler<RecordInitialDebtCommand, OperationDto>,
-      ICommandHandler<SettleCommand, OperationDto>,
       ICommandHandler<RecordPaymentCommand, OperationDto>,
       ICommandHandler<ApplyLedgerResultCommand>
 {
@@ -187,19 +160,13 @@ internal sealed class OperationHandlers(
 
     public async Task<OperationDto> Handle(RecordSplitCommand command, CancellationToken cancellationToken)
     {
-        if (command.GroupId is { } groupId)
-            await people.GroupAsync(command.UserId, groupId, cancellationToken);
-
         var built = await factory.SplitAsync(
-            command.UserId, command.GroupId, command.Total, Currencies.Parse(command.Currency), command.Method,
+            command.UserId, command.Total, Currencies.Parse(command.Currency), command.Method,
             command.Payers, command.Participants, command.CategoryId, command.OccurredAt, command.Description,
             requireMyWallet: true, cancellationToken);
 
         return await RecordAsync(built, command.UserId, cancellationToken, command.TagIds);
     }
-
-    public async Task<OperationDto> Handle(SettleCommand command, CancellationToken cancellationToken)
-        => await SettleGroupPairAsync(command, cancellationToken);
 
     public async Task<OperationDto> Handle(RecordPaymentCommand command, CancellationToken cancellationToken)
     {
@@ -249,47 +216,6 @@ internal sealed class OperationHandlers(
         await dbContext.SaveChangesAsync(cancellationToken);
     }
 
-    private async Task<OperationDto> SettleGroupPairAsync(SettleCommand command, CancellationToken cancellationToken)
-    {
-        var groupId = command.GroupId;
-        var currency = Currencies.Parse(command.Currency);
-        var (groupName, members) = await people.GroupAsync(command.UserId, groupId, cancellationToken);
-
-        var from = members.GetValueOrDefault(command.FromPersonId)
-            ?? throw new DomainException("settlement.not_member", "The payer is not a member of the group.");
-        var to = members.GetValueOrDefault(command.ToPersonId)
-            ?? throw new DomainException("settlement.not_member", "The receiver is not a member of the group.");
-
-        var pending = await dbContext.Operations.AnyAsync(
-            o => o.GroupId == groupId
-                 && o.Status == OperationStatus.Pending
-                 && o.Currency == currency,
-            cancellationToken);
-
-        if (pending)
-            throw new ConflictException("Another operation of this group is being recorded. Try again in a moment.");
-
-        if (await dbContext.Operations.AnyAsync(o => o.GroupId == groupId && o.PendingChangeId != null, cancellationToken))
-            throw new DomainException(
-                "operation.change_pending",
-                "A change of a group expense is waiting for confirmation. Settle up once it is answered.");
-
-        var balances = (await groupBalances.ComputeAsync(groupId, members.Keys, cancellationToken))
-            .GetValueOrDefault(currency) ?? [];
-
-        var suggestion = SplitMath.Simplify(balances)
-            .SingleOrDefault(p => p.FromPersonId == from.PersonId && p.ToPersonId == to.PersonId)
-            ?? throw new DomainException(
-                "settlement.not_suggested",
-                $"{from.Name} does not have to pay {to.Name} in {currency}. Check the group balances.");
-
-        var built = await factory.GroupSettlementAsync(
-            command.UserId, groupId, from, to, suggestion.Amount, currency, command.WalletId, command.OccurredAt,
-            command.Description ?? $"{groupName}: {from.Name} paid {to.Name}", cancellationToken);
-
-        return await RecordAsync(built, command.UserId, cancellationToken);
-    }
-
     private async Task<OperationDto> RecordAsync(
         BuiltOperation built,
         Guid userId,
@@ -317,13 +243,12 @@ internal sealed class OperationLifecycle(
     IDebtsDbContext dbContext,
     IDebtsEventBus eventBus,
     OperationFactory factory,
-    GroupBalances groupBalances,
     PaymentBook payments,
     OffsetBook offsets)
 {
     /// <summary>
     /// Saves the operation and asks the ledger to record it. When no registered user is affected
-    /// (e.g. a group expense between two non-registered people) it completes right away.
+    /// (e.g. a debt between two non-registered people) it completes right away.
     /// </summary>
     public async Task RequestPostingAsync(
         DebtOperation operation,
@@ -360,21 +285,10 @@ internal sealed class OperationLifecycle(
         foreach (var debt in await DebtsOfAsync(operation.Id, cancellationToken))
             debt.Activate();
 
+        // What the payment paid; its rows simply stop counting if it is refused instead. Payments of the old groups
+        // have none.
         if (operation.Kind == OperationKind.Settlement)
-        {
-            if (operation.GroupId is { } groupId)
-            {
-                foreach (var debt in await SettledByAsync(operation.Id, cancellationToken))
-                    debt.CompleteSettlement(operation.Id);
-
-                await SettleGroupDebtsIfBalancedAsync(operation, groupId, cancellationToken);
-            }
-            else
-            {
-                // What the payment paid; its rows simply stop counting if it is refused instead.
-                await payments.ApplyAsync(operation.Id, undo: false, cancellationToken);
-            }
-        }
+            await payments.ApplyAsync(operation.Id, undo: false, cancellationToken);
 
         await RebalanceAsync([operation.Id], cancellationToken);
         await PublishCompletedAsync(operation, cancellationToken);
@@ -403,9 +317,6 @@ internal sealed class OperationLifecycle(
         foreach (var debt in await DebtsOfAsync(operation.Id, cancellationToken))
             debt.Reject();
 
-        foreach (var debt in await SettledByAsync(operation.Id, cancellationToken))
-            debt.CancelSettlement(operation.Id);
-
         // What a refused payment had reserved is available again.
         await RebalanceAsync([operation.Id], cancellationToken);
     }
@@ -427,45 +338,17 @@ internal sealed class OperationLifecycle(
         return stored.Union(dbContext.Debts.Local.Where(d => d.OperationId == operationId)).ToList();
     }
 
-    /// <summary>The group debts a group settlement settled (stored or just added).</summary>
-    public async Task<IReadOnlyList<Debt>> SettledByAsync(Guid settlementId, CancellationToken cancellationToken)
-    {
-        var stored = await dbContext.Debts.Where(d => d.SettlementOperationId == settlementId).ToListAsync(cancellationToken);
-        return stored.Union(dbContext.Debts.Local.Where(d => d.SettlementOperationId == settlementId)).ToList();
-    }
-
-    /// <summary>Once every member of a group is even in a currency, all its debts in that currency are settled.</summary>
-    private async Task SettleGroupDebtsIfBalancedAsync(
-        DebtOperation settlement,
-        Guid groupId,
-        CancellationToken cancellationToken)
-    {
-        var memberIds = await dbContext.GroupMembers
-            .Where(m => m.GroupId == groupId)
-            .Select(m => m.PersonId)
-            .ToListAsync(cancellationToken);
-
-        var balances = await groupBalances.ComputeAsync(groupId, memberIds, cancellationToken);
-
-        // The settlement being completed is not persisted yet: apply it on top.
-        var currencyBalances = balances.GetValueOrDefault(settlement.Currency) ?? [];
-        currencyBalances[settlement.FromPersonId!.Value] = currencyBalances.GetValueOrDefault(settlement.FromPersonId.Value) + settlement.Total;
-        currencyBalances[settlement.ToPersonId!.Value] = currencyBalances.GetValueOrDefault(settlement.ToPersonId.Value) - settlement.Total;
-
-        if (currencyBalances.Values.Any(v => v != 0))
-            return;
-
-        var open = await dbContext.Debts
-            .Where(d => d.GroupId == groupId && d.Currency == settlement.Currency && d.Status == DebtStatus.Open)
-            .ToListAsync(cancellationToken);
-
-        foreach (var debt in open)
-            debt.CompleteSettlement(settlement.Id);
-    }
-
     private async Task<IReadOnlyList<DebtParty>> PartiesAsync(DebtOperation operation, CancellationToken cancellationToken)
     {
-        var known = await factory.PeopleOfAsync(operation, cancellationToken);
+        var known = new Dictionary<Guid, PersonInfo>(await factory.PeopleOfAsync(operation, cancellationToken));
+
+        // Members of an old group may owe each other without being contacts yet: this event makes them so.
+        var strangers = operation.InvolvedPersonIds.Where(id => !known.ContainsKey(id)).ToList();
+
+        foreach (var member in await dbContext.GroupMembers.AsNoTracking()
+                     .Where(m => strangers.Contains(m.PersonId))
+                     .ToListAsync(cancellationToken))
+            known[member.PersonId] = new PersonInfo(member.PersonId, member.DisplayName, member.UserId);
 
         return operation.InvolvedPersonIds
             .Where(known.ContainsKey)

@@ -42,7 +42,7 @@ internal sealed class OperationFactory(IDebtsDbContext dbContext, PeopleDirector
         var loan = DebtOperation.Loan(
             initiatorUserId, borrower.PersonId, wallet.WalletId, amount, wallet.Currency, occurredAt, description);
 
-        var debt = Debt.Create(loan.Id, null, me.PersonId, borrower.PersonId, loan.Total, loan.Currency);
+        var debt = Debt.Create(loan.Id, me.PersonId, borrower.PersonId, loan.Total, loan.Currency);
 
         return new BuiltOperation(
             loan, [debt], LedgerLegs.ForLoan(loan, me, borrower), People(me, borrower));
@@ -73,7 +73,7 @@ internal sealed class OperationFactory(IDebtsDbContext dbContext, PeopleDirector
             // Also shown in a linked contact's books, so the default text is neutral.
             description ?? "Debt from before Ledger");
 
-        var debt = Debt.Create(operation.Id, null, creditor.PersonId, debtor.PersonId, operation.Total, operation.Currency);
+        var debt = Debt.Create(operation.Id, creditor.PersonId, debtor.PersonId, operation.Total, operation.Currency);
 
         return new BuiltOperation(
             operation, [debt], LedgerLegs.ForInitialDebt(operation, creditor, debtor), People(me, contact));
@@ -86,7 +86,6 @@ internal sealed class OperationFactory(IDebtsDbContext dbContext, PeopleDirector
     /// <param name="recordAs">Method to store instead of <paramref name="method"/> (restoring precomputed shares).</param>
     public async Task<BuiltOperation> SplitAsync(
         Guid initiatorUserId,
-        Guid? groupId,
         decimal total,
         Currency currency,
         SplitMethod method,
@@ -99,9 +98,7 @@ internal sealed class OperationFactory(IDebtsDbContext dbContext, PeopleDirector
         CancellationToken cancellationToken,
         SplitMethod? recordAs = null)
     {
-        IReadOnlyDictionary<Guid, PersonInfo> allowed = groupId is { } g
-            ? await GroupMembersAsync(g, cancellationToken)
-            : await people.CircleAsync(initiatorUserId, cancellationToken);
+        var allowed = await people.CircleAsync(initiatorUserId, cancellationToken);
 
         var involved = requestedPayers.Select(p => p.PersonId).Concat(participants.Select(p => p.PersonId));
 
@@ -110,9 +107,7 @@ internal sealed class OperationFactory(IDebtsDbContext dbContext, PeopleDirector
             if (!allowed.ContainsKey(personId))
                 throw new DomainException(
                     "split.unknown_person",
-                    groupId is null
-                        ? $"Person '{personId}' is neither you nor one of your contacts."
-                        : $"Person '{personId}' is not a member of the group.");
+                    $"Person '{personId}' is neither you nor one of your contacts.");
         }
 
         var payers = new List<OperationPayer>();
@@ -145,12 +140,12 @@ internal sealed class OperationFactory(IDebtsDbContext dbContext, PeopleDirector
             participants.Select(p => new Participant(p.PersonId, p.Value)).ToList());
 
         var split = DebtOperation.Split(
-            initiatorUserId, groupId, total, currency, recordAs ?? method, categoryId,
+            initiatorUserId, total, currency, recordAs ?? method, categoryId,
             payers, shares, occurredAt, description);
 
         var debts = SplitMath
             .AllocateDebts(payers.Select(p => (p.PersonId, p.Amount)).ToList(), shares)
-            .Select(d => Debt.Create(split.Id, split.GroupId, d.CreditorPersonId, d.DebtorPersonId, d.Amount, currency))
+            .Select(d => Debt.Create(split.Id, d.CreditorPersonId, d.DebtorPersonId, d.Amount, currency))
             .ToList();
 
         if (debts.Count == 0)
@@ -158,15 +153,11 @@ internal sealed class OperationFactory(IDebtsDbContext dbContext, PeopleDirector
                 "split.no_debts",
                 "Nobody owes anything in this split. Record it as a regular expense instead.");
 
-        var legs = split.GroupId is null
-            ? LedgerLegs.ForSplit(split, debts, allowed)
-            : LedgerLegs.ForGroupSplit(split, allowed);
-
-        return new BuiltOperation(split, debts, legs, allowed);
+        return new BuiltOperation(split, debts, LedgerLegs.ForSplit(split, debts, allowed), allowed);
     }
 
     /// <summary>
-    /// A payment between the initiator and <paramref name="other"/> outside groups: mutual debts cancel out, the money
+    /// A payment between the initiator and <paramref name="other"/>: mutual debts cancel out, the money
     /// pays the payer's debts oldest first, and anything paid beyond that becomes a debt of the payee to the payer.
     /// </summary>
     /// <param name="replacing">The version being edited: what it paid is available again.</param>
@@ -202,7 +193,6 @@ internal sealed class OperationFactory(IDebtsDbContext dbContext, PeopleDirector
         var settlement = DebtOperation.Settlement(
             initiatorUserId,
             SettlementScope.Payment,
-            null,
             payer.PersonId,
             payee.PersonId,
             amount,
@@ -225,46 +215,6 @@ internal sealed class OperationFactory(IDebtsDbContext dbContext, PeopleDirector
         return new BuiltOperation(settlement, extra, legs, People(me, other)) { Payments = rows };
     }
 
-    /// <summary>One group member pays another.</summary>
-    public async Task<BuiltOperation> GroupSettlementAsync(
-        Guid initiatorUserId,
-        Guid groupId,
-        PersonInfo from,
-        PersonInfo to,
-        decimal amount,
-        Currency currency,
-        Guid? walletId,
-        DateTimeOffset occurredAt,
-        string? description,
-        CancellationToken cancellationToken,
-        bool requireMyWallet = true)
-    {
-        var iMoveMoney = from.UserId == initiatorUserId || to.UserId == initiatorUserId;
-        var wallet = iMoveMoney
-            ? await RequireWalletIfMoneyMovesAsync(initiatorUserId, walletId, amount, currency, requireMyWallet, cancellationToken)
-            : null;
-
-        var settlement = DebtOperation.Settlement(
-            initiatorUserId,
-            SettlementScope.GroupPair,
-            groupId,
-            from.PersonId,
-            to.PersonId,
-            amount,
-            currency,
-            wallet,
-            occurredAt,
-            description);
-
-        var members = await GroupMembersAsync(groupId, cancellationToken);
-
-        return new BuiltOperation(
-            settlement,
-            [],
-            LedgerLegs.ForGroupSettlement(settlement, from, to, initiatorUserId, wallet),
-            members);
-    }
-
     /// <summary>Everybody the operation may involve, as the initiator knows them.</summary>
     public async Task<IReadOnlyDictionary<Guid, PersonInfo>> PeopleOfAsync(
         DebtOperation operation,
@@ -273,7 +223,8 @@ internal sealed class OperationFactory(IDebtsDbContext dbContext, PeopleDirector
             ? await GroupMembersAsync(groupId, cancellationToken)
             : await people.CircleAsync(operation.InitiatorUserId, cancellationToken);
 
-    public async Task<IReadOnlyDictionary<Guid, PersonInfo>> GroupMembersAsync(Guid groupId, CancellationToken cancellationToken)
+    /// <summary>The members of an old group.</summary>
+    private async Task<IReadOnlyDictionary<Guid, PersonInfo>> GroupMembersAsync(Guid groupId, CancellationToken cancellationToken)
     {
         var members = await dbContext.GroupMembers.AsNoTracking()
             .Where(x => x.GroupId == groupId)

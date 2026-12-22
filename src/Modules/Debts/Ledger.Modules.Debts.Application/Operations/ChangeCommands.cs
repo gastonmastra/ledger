@@ -14,7 +14,7 @@ namespace Ledger.Modules.Debts.Application.Operations;
 /// New values for an operation. Every field of the kind is sent again (the form is prefilled).
 /// Loan: ContactId, WalletId, Amount. Existing debt: ContactId, Direction, Amount, Currency.
 /// Split: Amount (total), Currency, Method, Payers, Participants, CategoryId.
-/// Payment (settlement outside groups): Amount, WalletId. Group settlement: WalletId.
+/// Payment (settlement): Amount, WalletId.
 /// The contact, wallets, category and currency belong to whoever recorded the operation: for
 /// anybody else they are kept as they were.
 /// </summary>
@@ -151,6 +151,7 @@ internal sealed class ChangeHandlers(
 
         await EnsureMayChangeAsync(operation, command.UserId, peopleOfOperation, cancellationToken);
         await EnsureNotPaidAsync(operation, cancellationToken);
+        EnsureInitiatorIsIn(operation);
 
         var draft = await DraftFromAsync(operation, command, cancellationToken);
 
@@ -181,6 +182,8 @@ internal sealed class ChangeHandlers(
         if (operation.Status != OperationStatus.Deleted)
             throw new DomainException("operation.not_deleted", "Only a deleted operation can be restored.");
 
+        EnsureInitiatorIsIn(operation);
+
         if (operation.Kind == OperationKind.Settlement)
             throw new DomainException(
                 "operation.not_restorable",
@@ -208,6 +211,7 @@ internal sealed class ChangeHandlers(
         if (change is null || change.Approvals.All(a => a.UserId != command.UserId))
             throw new NotFoundException("Change", command.ChangeId);
 
+        EnsureNotFromGroup(await LoadAsync(change.OperationId, cancellationToken));
         change.Respond(command.UserId, command.Accept, command.Reason);
 
         if (change.AllAnswered)
@@ -324,7 +328,7 @@ internal sealed class ChangeHandlers(
 
         if (updating.Count == 0)
         {
-            // Nobody involved has books (e.g. a group expense between people without an account).
+            // Nobody involved has books (e.g. a debt between people without an account).
             await FinishAsync(change, cancellationToken);
             return;
         }
@@ -387,19 +391,8 @@ internal sealed class ChangeHandlers(
                 debt.Supersede();
         }
 
-        if (operation.Kind == OperationKind.Settlement && operation.GroupId is not null)
-        {
-            foreach (var debt in await lifecycle.SettledByAsync(operation.Id, cancellationToken))
-            {
-                if (replacement is null)
-                    debt.Reopen(operation.Id);
-                else
-                    debt.MoveSettlement(operation.Id, replacement.Id);
-            }
-        }
-
         // A payment: what the previous version paid is owed again (a restore never applies to settlements).
-        if (operation.Kind == OperationKind.Settlement && operation.GroupId is null && change.Kind != ChangeKind.Restore)
+        if (operation.Kind == OperationKind.Settlement && change.Kind != ChangeKind.Restore)
             await payments.ApplyAsync(operation.Id, undo: true, cancellationToken);
 
         if (replacement is not null)
@@ -410,7 +403,7 @@ internal sealed class ChangeHandlers(
             foreach (var debt in await lifecycle.DebtsOfAsync(replacement.Id, cancellationToken))
                 debt.Activate();
 
-            if (replacement.Kind == OperationKind.Settlement && replacement.GroupId is null)
+            if (replacement.Kind == OperationKind.Settlement)
                 await payments.ApplyAsync(replacement.Id, undo: false, cancellationToken);
 
             await lifecycle.PublishCompletedAsync(replacement, cancellationToken);
@@ -446,7 +439,10 @@ internal sealed class ChangeHandlers(
         => await dbContext.Operations.SingleOrDefaultAsync(o => o.Id == operationId, cancellationToken)
            ?? throw new NotFoundException("Operation", operationId);
 
-    /// <summary>Any registered user involved may change it; for group operations, any member of the group.</summary>
+    /// <summary>
+    /// Any registered user involved may change it. Expenses of the old groups stay visible to their members, but nobody
+    /// can change them: what they left is owed person by person now.
+    /// </summary>
     private async Task EnsureMayChangeAsync(
         DebtOperation operation,
         Guid userId,
@@ -459,6 +455,25 @@ internal sealed class ChangeHandlers(
 
         if (!involved)
             throw new NotFoundException("Operation", operation.Id);
+
+        EnsureNotFromGroup(operation);
+    }
+
+    private static void EnsureNotFromGroup(DebtOperation operation)
+    {
+        if (operation.GroupId is not null)
+            throw new DomainException(
+                "operation.group_closed",
+                "It belongs to an old group, which became debts between people: it can no longer be changed.");
+    }
+
+    /// <summary>A new version is built from the initiator's side of the debt.</summary>
+    private static void EnsureInitiatorIsIn(DebtOperation operation)
+    {
+        if (operation.IsBetweenOthers)
+            throw new DomainException(
+                "operation.between_others",
+                "This debt is between two other people: it can only be deleted.");
     }
 
     /// <summary>
@@ -469,16 +484,12 @@ internal sealed class ChangeHandlers(
     /// </summary>
     private async Task EnsureNotPaidAsync(DebtOperation operation, CancellationToken cancellationToken)
     {
-        if (operation.Kind == OperationKind.Settlement && operation.GroupId is not null)
-            return;
-
         var debts = await dbContext.Debts.AsNoTracking()
             .Where(d => d.OperationId == operation.Id)
-            .Select(d => new { d.Id, d.Status, d.SettlementOperationId, d.Paid })
+            .Select(d => new { d.Id, d.Paid })
             .ToListAsync(cancellationToken);
 
-        var paid = debts.Any(d => d.Paid > 0
-                                  || (d.Status == DebtStatus.Open && d.SettlementOperationId != null))
+        var paid = debts.Any(d => d.Paid > 0)
                    || await payments.AnyPaidAsync(debts.Select(d => d.Id).ToList(), cancellationToken);
 
         if (paid)
@@ -574,13 +585,6 @@ internal sealed class ChangeHandlers(
                 };
             }
 
-            case OperationKind.Settlement when operation.GroupId is not null:
-                return common with
-                {
-                    WalletId = isInitiator ? command.WalletId ?? previous.WalletId : previous.WalletId,
-                    Description = command.Description ?? operation.Description
-                };
-
             case OperationKind.Settlement:
             {
                 var amount = command.Amount ?? previous.Amount;
@@ -667,22 +671,9 @@ internal sealed class ChangeHandlers(
 
             case OperationKind.Split:
                 return await factory.SplitAsync(
-                    initiator, operation.GroupId, draft.Amount, currency, draft.Method!.Value, draft.Payers!,
+                    initiator, draft.Amount, currency, draft.Method!.Value, draft.Payers!,
                     draft.Participants!, draft.CategoryId, draft.OccurredAt, draft.Description, requireMyWallet,
                     cancellationToken, draft.RecordAs);
-
-            case OperationKind.Settlement when operation.GroupId is { } groupId:
-            {
-                var members = await factory.GroupMembersAsync(groupId, cancellationToken);
-                var from = members.GetValueOrDefault(operation.FromPersonId!.Value)
-                           ?? throw new DomainException("settlement.not_member", "The payer is no longer a member of the group.");
-                var to = members.GetValueOrDefault(operation.ToPersonId!.Value)
-                         ?? throw new DomainException("settlement.not_member", "The receiver is no longer a member of the group.");
-
-                return await factory.GroupSettlementAsync(
-                    initiator, groupId, from, to, operation.Total, currency, draft.WalletId, draft.OccurredAt,
-                    draft.Description, cancellationToken, requireMyWallet);
-            }
 
             case OperationKind.Settlement:
             {

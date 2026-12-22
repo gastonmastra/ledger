@@ -43,9 +43,9 @@ public enum SettlementScope
     Debt,
     /// <summary>Legacy (before partial payments): every open debt with a contact, fully. Kept for stored settlements.</summary>
     Contact,
-    /// <summary>One suggested payment of a group's simplified balances.</summary>
+    /// <summary>Legacy (before groups were removed): a payment inside a group. Kept for stored settlements.</summary>
     GroupPair,
-    /// <summary>An amount paid to a person outside groups, applied to the debts with them oldest first.</summary>
+    /// <summary>An amount paid to a person, applied to the debts with them oldest first.</summary>
     Payment
 }
 

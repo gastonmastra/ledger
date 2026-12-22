@@ -33,6 +33,7 @@ public static class DebtsModule
         services.AddModuleApplication(typeof(IDebtsDbContext).Assembly);
         services.AddDebtsApplicationServices();
         services.AddScoped<IDebtsEventBus, DebtsEventBus>();
+        services.AddHostedService<GroupClosingRunner>();
         services.AddModuleMessaging<DebtsDbContext>(
             Name,
             typeof(LedgerPostingCompletedConsumer),
@@ -43,9 +44,6 @@ public static class DebtsModule
             typeof(UserRegisteredConsumer),
             typeof(ContactCreatedConsumer),
             typeof(ContactLinkedConsumer),
-            typeof(GroupCreatedConsumer),
-            typeof(GroupMemberAddedConsumer),
-            typeof(GroupMemberRemovedConsumer),
             typeof(WalletCreatedConsumer),
             typeof(WalletDeletedConsumer),
             typeof(ContactLinkRequestedConsumer),

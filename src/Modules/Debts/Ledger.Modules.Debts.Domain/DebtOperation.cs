@@ -36,7 +36,13 @@ public sealed class DebtOperation
     public OperationKind Kind { get; private set; }
     public OperationStatus Status { get; private set; }
     public Guid InitiatorUserId { get; private set; }
+    /// <summary>Only expenses and payments of the old groups, which can no longer change.</summary>
     public Guid? GroupId { get; private set; }
+
+    /// <summary>A debt left by an old group between two people without an account: whoever recorded it is not in it.</summary>
+    public bool IsBetweenOthers
+        => Kind == OperationKind.InitialDebt && FromPersonId != InitiatorUserId && ToPersonId != InitiatorUserId;
+
     public string? Description { get; private set; }
     public DateTimeOffset OccurredAt { get; private set; }
     public Currency Currency { get; private set; }
@@ -84,7 +90,7 @@ public sealed class DebtOperation
         if (borrowerPersonId == initiatorUserId)
             throw new DomainException("loan.self", "You cannot lend money to yourself.");
 
-        var operation = New(OperationKind.Loan, initiatorUserId, null, currency, amount, occurredAt, description);
+        var operation = New(OperationKind.Loan, initiatorUserId, currency, amount, occurredAt, description);
         operation.FromPersonId = initiatorUserId;
         operation.ToPersonId = borrowerPersonId;
         operation._payers.Add(new OperationPayer(initiatorUserId, amount, walletId));
@@ -107,7 +113,7 @@ public sealed class DebtOperation
         if (creditorPersonId == debtorPersonId)
             throw new DomainException("debt.self", "A person cannot owe money to themselves.");
 
-        var operation = New(OperationKind.InitialDebt, initiatorUserId, null, currency, amount, occurredAt, description);
+        var operation = New(OperationKind.InitialDebt, initiatorUserId, currency, amount, occurredAt, description);
         operation.FromPersonId = debtorPersonId;
         operation.ToPersonId = creditorPersonId;
 
@@ -116,7 +122,6 @@ public sealed class DebtOperation
 
     public static DebtOperation Split(
         Guid initiatorUserId,
-        Guid? groupId,
         decimal total,
         Currency currency,
         SplitMethod method,
@@ -143,7 +148,7 @@ public sealed class DebtOperation
         if (shares.Sum(s => s.Amount) != total)
             throw new DomainException("split.shares_total", "The shares must add up to the total.");
 
-        var operation = New(OperationKind.Split, initiatorUserId, groupId, currency, total, occurredAt, description);
+        var operation = New(OperationKind.Split, initiatorUserId, currency, total, occurredAt, description);
         operation.Method = method;
         operation.CategoryId = categoryId;
         operation._payers.AddRange(payers);
@@ -155,7 +160,6 @@ public sealed class DebtOperation
     public static DebtOperation Settlement(
         Guid initiatorUserId,
         SettlementScope scope,
-        Guid? groupId,
         Guid fromPersonId,
         Guid toPersonId,
         decimal amount,
@@ -167,7 +171,7 @@ public sealed class DebtOperation
         if (amount < 0)
             throw new DomainException("settlement.negative", "The settled amount cannot be negative.");
 
-        var operation = New(OperationKind.Settlement, initiatorUserId, groupId, currency, amount, occurredAt, description);
+        var operation = New(OperationKind.Settlement, initiatorUserId, currency, amount, occurredAt, description);
         operation.Scope = scope;
         operation.FromPersonId = fromPersonId;
         operation.ToPersonId = toPersonId;
@@ -259,7 +263,6 @@ public sealed class DebtOperation
     private static DebtOperation New(
         OperationKind kind,
         Guid initiatorUserId,
-        Guid? groupId,
         Currency currency,
         decimal total,
         DateTimeOffset occurredAt,
@@ -279,7 +282,6 @@ public sealed class DebtOperation
             Kind = kind,
             Status = OperationStatus.Pending,
             InitiatorUserId = initiatorUserId,
-            GroupId = groupId,
             Currency = currency,
             Total = total,
             OccurredAt = occurredAt,
