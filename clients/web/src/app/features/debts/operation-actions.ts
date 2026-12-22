@@ -7,6 +7,7 @@ import { operationKindLabel } from '../../core/i18n/labels';
 import { OperationTracker } from '../../core/operations/operation-tracker';
 import { ConfirmService, DialogService, MenuAction } from '../../ui';
 import { SplitDialog, SplitDialogData, SplitPerson } from '../shared/split-dialog';
+import { CancelDebtDialog, CancelDebtDialogData } from './cancel-debt-dialog';
 import { LendDialog } from './debt-dialogs';
 import { InitialDebtDialog } from './initial-debt-dialog';
 import { OperationAction, OperationDetailDialog } from './operation-detail-dialog';
@@ -47,11 +48,11 @@ export class OperationActions {
       { label: $localize`:@@ui.edit:Edit`, icon: 'pencil', run: () => this.edit(operation), hidden: !operation.canEdit },
       { label: $localize`:@@ui.delete:Delete`, icon: 'trash', run: () => this.delete(operation), hidden: !operation.canDelete, danger: true },
       {
-        label: $localize`:@@operations.undoPayment:Undo payment`,
+        label: $localize`:@@operations.undoPayment:Undo payment or cancellation`,
         icon: 'undo',
         run: () => this.undoSettlement(operation),
         hidden: !(operation.blockedReason === 'debt.settled' && operation.status === 'Completed'),
-        hint: $localize`:@@operations.undoPaymentHint:It was paid (fully or partly): undo the payment to change it.`,
+        hint: $localize`:@@operations.undoPaymentHint:It was paid or cancelled (fully or partly): undo that to change it.`,
       },
       { label: $localize`:@@history.restore:Restore`, icon: 'undo', run: () => this.restore(operation), hidden: !operation.canRestore },
       { label: $localize`:@@history.title:History`, icon: 'clock', run: () => this.history(operation.id) },
@@ -68,6 +69,9 @@ export class OperationActions {
         break;
       case 'Settlement':
         await this.dialogs.open<boolean, PaymentDialogData>(PaymentDialog, { edit: operation }, 'lg');
+        break;
+      case 'DebtCancellation':
+        await this.dialogs.open<boolean, CancelDebtDialogData>(CancelDebtDialog, { edit: operation });
         break;
       case 'Split':
         await this.dialogs.open<boolean, SplitDialogData>(
@@ -86,6 +90,8 @@ export class OperationActions {
       message:
         operation.kind === 'Settlement'
           ? $localize`:@@operations.deleteSettlement:What it paid will be owed again. It stays in the history.`
+          : operation.kind === 'DebtCancellation'
+            ? $localize`:@@operations.deleteCancellation:The debt will be owed again. It stays in the history. Linked people involved have to confirm it.`
           : $localize`:@@operations.deleteMessage:It stays in the history and can be restored. Linked people involved have to confirm it.`,
       confirmLabel: $localize`:@@ui.delete:Delete`,
       danger: true,
@@ -119,7 +125,7 @@ export class OperationActions {
     if (result?.restore) await this.restore(result.restore);
   }
 
-  /** A paid debt cannot change: offers to undo (delete) the payment that paid it. */
+  /** A paid or cancelled debt cannot change: offers to undo (delete) the payment or cancellation that closed it. */
   async undoSettlement(operation: OperationDetails): Promise<void> {
     const settlementId = operation.settlementOperationIds[0];
     if (!settlementId) return;

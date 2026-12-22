@@ -98,7 +98,9 @@ export type TransactionKind =
   | 'InvestmentSell'
   | 'InvestmentOpening'
   /** The balance an old group left, moved to debts per person when groups were removed. */
-  | 'GroupClosing';
+  | 'GroupClosing'
+  /** A debt that will not be paid: an expense of the creditor, income of the debtor. */
+  | 'DebtCancellation';
 
 export type AccountPurpose =
   | 'Wallet'
@@ -273,7 +275,7 @@ export interface PendingAssignment {
   occurredAt: string;
 }
 
-export type OperationKind = 'Loan' | 'Split' | 'Settlement' | 'InitialDebt';
+export type OperationKind = 'Loan' | 'Split' | 'Settlement' | 'InitialDebt' | 'DebtCancellation';
 export type OperationStatus = 'Pending' | 'Completed' | 'Rejected' | 'Superseded' | 'Deleted';
 
 export interface Operation {
@@ -303,6 +305,10 @@ export interface Debt {
   paid: number;
   /** Cancelled out with debts in the other direction: no money moved. */
   offset: number;
+  /** Closed without money: it will not be charged. */
+  cancelled: number;
+  /** I may cancel what is left: I am owed, or the creditor has no account. */
+  canCancel: boolean;
   remaining: number;
   isPartiallyPaid: boolean;
   /** When the loan, split or existing debt that created it happened. */
@@ -468,7 +474,9 @@ export interface PaymentAllocation {
 }
 
 /** A payment that paid (part of) a debt. */
+/** A payment of a debt, or its cancellation (kind). */
 export interface DebtPayment {
+  kind: OperationKind;
   settlementOperationId: string;
   entryId: string;
   status: OperationStatus;
@@ -537,7 +545,7 @@ export interface OperationDetails extends Operation {
   blockedReason: string | null;
   /** Payments (or settlements) to change or undo before changing it. */
   settlementOperationIds: string[];
-  /** Payments: the debts it paid and how much of each. */
+  /** Payments and cancelled debts: the debts they closed and how much of each. */
   allocations: PaymentAllocation[] | null;
   /** Payments: paid beyond what was owed (it became a debt of the payee to the payer). */
   extraAmount: number;
@@ -605,6 +613,13 @@ export interface ChangeResult {
   newOperationId: string | null;
   /** Names of the people who still have to answer. */
   waitingFor: string[];
+}
+
+/** What is left of a debt will not be paid. categoryId: expense if I was owed, income if I owed. */
+export interface CancelDebtRequest {
+  categoryId?: string | null;
+  occurredAt?: string | null;
+  description?: string | null;
 }
 
 /** New values of an operation (every field of its kind is sent again) and why it changes. */

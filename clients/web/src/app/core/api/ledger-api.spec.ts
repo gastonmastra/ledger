@@ -39,6 +39,12 @@ describe('LedgerApi', () => {
     expect(preview.request.body).toEqual({ amount: 130, operationId: 'op' });
     preview.flush({ lines: [], extra: 0, extraDirection: null, balanceBefore: 0, balanceAfter: 0 });
 
+    api.cancelDebt('d1', { categoryId: null, description: 'Never mind' }).subscribe();
+    const cancel = http.expectOne('/api/debts/d1/cancel');
+    expect(cancel.request.method).toBe('POST');
+    expect(cancel.request.body).toEqual({ categoryId: null, description: 'Never mind' });
+    cancel.flush({ id: 'op2', kind: 'DebtCancellation', status: 'Pending' });
+
     api.debtPayments('d1').subscribe();
     expect(http.expectOne('/api/debts/d1/payments').request.method).toBe('GET');
   });

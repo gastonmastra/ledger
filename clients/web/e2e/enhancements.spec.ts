@@ -155,6 +155,67 @@ test.describe('Ledger web: dates, balances and existing debts', () => {
     await expect(page.getByText('Deleted.')).toBeVisible({ timeout: 30_000 });
     await expect(byPerson).toContainText('€200.00');
   });
+
+  test('a debt that will not be paid is cancelled without touching the wallet, and brought back', async ({ page }) => {
+    const walletName = unique('E2E cancel wallet');
+    const contactName = unique('E2E Forgiven');
+    const dialog = page.getByRole('dialog');
+    await createWallet(page, walletName, '100');
+
+    await page.goto('contacts');
+    await page.getByRole('button', { name: 'New contact' }).click();
+    await dialog.getByLabel('Name').fill(contactName);
+    await dialog.getByRole('button', { name: 'Create' }).click();
+    await expect(page.getByRole('row', { name: new RegExp(contactName) })).toBeVisible();
+
+    await page.goto('debts');
+    await menuAction(page, 'Add', 'Lend money');
+    await dialog.getByLabel('To').selectOption({ label: contactName });
+    await selectOptionContaining(dialog.getByLabel('From wallet'), walletName);
+    await dialog.getByLabel('Amount').fill('50');
+    await dialog.getByRole('button', { name: 'Lend' }).click();
+    const debtRows = page.getByRole('row', { name: new RegExp(contactName) });
+    await expect(debtRows.last()).toContainText('owes you €50.00', { timeout: 30_000 });
+
+    await rowAction(debtRows.last(), 'Cancel debt');
+    await expect(dialog.getByText('your wallets do not change')).toBeVisible();
+    await expect(dialog.getByText('€50.00')).toBeVisible();
+    await page.screenshot({ path: test.info().outputPath('cancel-dialog.png') });
+    await dialog.getByLabel('Description').fill(`E2E forgiven ${contactName}`);
+    await dialog.getByRole('button', { name: 'Cancel debt' }).click();
+    await expect(page.getByText('Debt cancelled.')).toBeVisible({ timeout: 30_000 });
+    await expect(debtRows).toHaveCount(0);
+
+    await page.getByLabel('Show paid and cancelled debts').check();
+    await expect(debtRows).toContainText('Cancelled');
+    await debtRows.click();
+    await expect(dialog.getByText('it will not be paid and no wallet changed')).toBeVisible();
+    await page.screenshot({ path: test.info().outputPath('cancelled-detail.png') });
+    await dialog.getByRole('button', { name: 'Close', exact: true }).last().click();
+
+    // An expense in the books; the wallet only lost what was lent.
+    await page.goto('transactions');
+    const item = page.locator('li', { hasText: `E2E forgiven ${contactName}` }).first();
+    await expect(item).toContainText('Cancelled debt');
+    await expect(item).toContainText('€50.00');
+    await page.screenshot({ path: test.info().outputPath('transactions.png') });
+    await page.goto('wallets');
+    await expect(page.getByRole('row', { name: new RegExp(walletName) })).toContainText('€50.00');
+
+    // Taken back: it is owed again.
+    await page.goto('debts');
+    const cancellation = page.getByRole('listitem').filter({ hasText: `E2E forgiven ${contactName}` }).first();
+    await rowAction(cancellation, 'Edit');
+    await dialog.getByLabel('Description').fill(`E2E present ${contactName}`);
+    await dialog.getByLabel('Why?').fill('E2E: better text');
+    await dialog.getByRole('button', { name: 'Save' }).click();
+    await expect(page.getByText('Change applied.')).toBeVisible({ timeout: 30_000 });
+    await rowAction(page.getByRole('listitem').filter({ hasText: `E2E present ${contactName}` }).first(), 'Delete');
+    await dialog.getByLabel('Why?').fill('E2E: they will pay');
+    await dialog.getByRole('button', { name: 'Delete' }).click();
+    await expect(page.getByText('Deleted.')).toBeVisible({ timeout: 30_000 });
+    await expect(debtRows.last()).toContainText('owes you €50.00');
+  });
 });
 
 test.describe('Ledger web: dashboard charts', () => {
