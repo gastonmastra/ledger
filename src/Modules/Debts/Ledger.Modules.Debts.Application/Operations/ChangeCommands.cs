@@ -416,6 +416,9 @@ internal sealed class ChangeHandlers(
             await lifecycle.PublishCompletedAsync(replacement, cancellationToken);
         }
 
+        await lifecycle.RebalanceAsync(
+            replacement is null ? [operation.Id] : [operation.Id, replacement.Id], cancellationToken);
+
         change.MarkApplied();
     }
 
@@ -432,6 +435,8 @@ internal sealed class ChangeHandlers(
 
             foreach (var debt in await lifecycle.DebtsOfAsync(newId, cancellationToken))
                 debt.Reject();
+
+            await lifecycle.RebalanceAsync([newId], cancellationToken);
         }
 
         change.MarkFailed(reason);
@@ -457,7 +462,8 @@ internal sealed class ChangeHandlers(
     }
 
     /// <summary>
-    /// Debts that were paid (fully or partly) cannot change: the payments have to be changed or deleted first.
+    /// Debts that were paid (fully or partly) cannot change: the payments have to be changed or deleted first. Debts
+    /// that only cancelled out with others can: their offsets are computed again.
     /// That includes the debt a payment created when it paid more than what was owed. A payment cannot change
     /// either while another payment between the same people is being recorded or changed.
     /// </summary>
@@ -471,8 +477,7 @@ internal sealed class ChangeHandlers(
             .Select(d => new { d.Id, d.Status, d.SettlementOperationId, d.Paid })
             .ToListAsync(cancellationToken);
 
-        var paid = debts.Any(d => d.Status == DebtStatus.Settled
-                                  || d.Paid > 0
+        var paid = debts.Any(d => d.Paid > 0
                                   || (d.Status == DebtStatus.Open && d.SettlementOperationId != null))
                    || await payments.AnyPaidAsync(debts.Select(d => d.Id).ToList(), cancellationToken);
 

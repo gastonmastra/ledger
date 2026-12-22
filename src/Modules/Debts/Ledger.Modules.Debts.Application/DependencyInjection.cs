@@ -12,6 +12,7 @@ public static class DependencyInjection
         services.AddScoped<GroupBalances>();
         services.AddScoped<OperationFactory>();
         services.AddScoped<PaymentBook>();
+        services.AddScoped<OffsetBook>();
         services.AddScoped<BooksLockGuard>();
         services.AddScoped<OperationLifecycle>();
         services.AddScoped<MergeGuard>();

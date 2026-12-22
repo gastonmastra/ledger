@@ -9,6 +9,7 @@ public interface IDebtsDbContext
     DbSet<DebtOperation> Operations { get; }
     DbSet<Debt> Debts { get; }
     DbSet<DebtPayment> Payments { get; }
+    DbSet<DebtOffset> Offsets { get; }
     DbSet<DebtContact> Contacts { get; }
     DbSet<DebtUser> Users { get; }
     DbSet<DebtGroupMember> GroupMembers { get; }
@@ -19,6 +20,11 @@ public interface IDebtsDbContext
     DbSet<DebtLinkRequest> LinkRequests { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Makes changes to the debts between two people wait for each other until the current database transaction ends.
+    /// </summary>
+    Task LockPairAsync(Guid personA, Guid personB, CancellationToken cancellationToken);
 
     /// <summary>
     /// Moves every reference to <paramref name="previousPersonId"/> to the user <paramref name="userId"/>: debts,

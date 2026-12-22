@@ -15,6 +15,7 @@ public sealed class DebtsDbContext(DbContextOptions<DebtsDbContext> options)
     public DbSet<DebtOperation> Operations => Set<DebtOperation>();
     public DbSet<Debt> Debts => Set<Debt>();
     public DbSet<DebtPayment> Payments => Set<DebtPayment>();
+    public DbSet<DebtOffset> Offsets => Set<DebtOffset>();
     public DbSet<DebtContact> Contacts => Set<DebtContact>();
     public DbSet<DebtUser> Users => Set<DebtUser>();
     public DbSet<DebtGroupMember> GroupMembers => Set<DebtGroupMember>();
@@ -23,6 +24,14 @@ public sealed class DebtsDbContext(DbContextOptions<DebtsDbContext> options)
     public DbSet<OperationChange> Changes => Set<OperationChange>();
     public DbSet<PersonMerge> PersonMerges => Set<PersonMerge>();
     public DbSet<DebtLinkRequest> LinkRequests => Set<DebtLinkRequest>();
+
+    public async Task LockPairAsync(Guid personA, Guid personB, CancellationToken cancellationToken)
+    {
+        var key = personA.CompareTo(personB) < 0 ? $"debts:{personA}:{personB}" : $"debts:{personB}:{personA}";
+
+        await Database.ExecuteSqlInterpolatedAsync(
+            $"SELECT pg_advisory_xact_lock(hashtextextended({key}, 0))", cancellationToken);
+    }
 
     public async Task ReplacePersonAsync(Guid previousPersonId, Guid userId, CancellationToken cancellationToken)
     {
@@ -199,6 +208,7 @@ internal sealed class DebtConfiguration : IEntityTypeConfiguration<Debt>
 
         builder.Property(x => x.Amount).HasPrecision(19, 4).IsRequired();
         builder.Property(x => x.Paid).HasPrecision(19, 4).IsRequired();
+        builder.Property(x => x.Offset).HasPrecision(19, 4).IsRequired();
         builder.Property(x => x.Currency).HasConversion<string>().HasMaxLength(3).IsRequired();
         builder.Property(x => x.Status).HasConversion<string>().HasMaxLength(20).IsRequired();
         builder.Ignore(x => x.IsSettling);
@@ -226,6 +236,21 @@ internal sealed class DebtPaymentConfiguration : IEntityTypeConfiguration<DebtPa
 
         builder.HasIndex(x => x.DebtId);
         builder.HasIndex(x => x.SettlementOperationId);
+    }
+}
+
+internal sealed class DebtOffsetConfiguration : IEntityTypeConfiguration<DebtOffset>
+{
+    public void Configure(EntityTypeBuilder<DebtOffset> builder)
+    {
+        builder.ToTable("debt_offsets");
+
+        builder.HasKey(x => x.Id);
+
+        builder.Property(x => x.Amount).HasPrecision(19, 4).IsRequired();
+
+        builder.HasIndex(x => x.DebtId);
+        builder.HasIndex(x => x.OppositeDebtId);
     }
 }
 
