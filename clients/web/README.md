@@ -1,6 +1,6 @@
 # Ledger Web
 
-Angular client of the Ledger API. It covers every feature: summary with **charts** (month, year or custom period), wallets (opening balance and balance adjustments), transactions (with filters), categories, contacts, loans, **existing debts**, splits, groups with simplified balances, **payments** (any amount, applied to the oldest debts first, with a live preview; partially paid and paid debts) and pending wallet assignments. Everything can be **edited, deleted and restored** with a reason and a full **history**; changes to shared operations are **reviewed** by the linked users involved; there is an **Activity** page and a **lock date** in Settings. Every form has a **When** field (date and time; future dates not allowed). It is available in **English and Spanish** and has **light and dark** themes, and it works on desktop and on phones.
+Angular client of the Ledger API. It covers every feature: summary with **charts** (month, year or custom period), wallets (opening balance and balance adjustments), transactions (with filters), categories, contacts, loans, **existing debts**, splits, private **tags** (e.g. a trip) with their totals, **payments** (any amount, applied to the oldest debts first, with a live preview; partially paid and paid debts) and pending wallet assignments. Everything can be **edited, deleted and restored** with a reason and a full **history**; changes to shared operations are **reviewed** by the linked users involved; there is an **Activity** page and a **lock date** in Settings. Every form has a **When** field (date and time; future dates not allowed). It is available in **English and Spanish** and has **light and dark** themes, and it works on desktop and on phones.
 
 | | |
 | --- | --- |
@@ -77,7 +77,7 @@ src/
     ├── ui/                    Reusable UI kit (import from 'src/app/ui')
     ├── layout/                App shell: sidebar, mobile bottom bar and menu, top bar
     └── features/              One folder per page: dashboard, wallets, transactions, investments,
-                               categories, contacts, debts, groups, pending (+ shared dialogs)
+                               categories, contacts, debts, tags, pending (+ shared dialogs)
 ```
 
 ## Design system
@@ -169,7 +169,7 @@ npm run e2e                      # end-to-end (Playwright) against ng serve + AP
 E2E_BASE_URL=http://localhost:4201/en/ npm run e2e    # same, against the container (also tests the language switch)
 ```
 
-The first time, run `npx playwright install chromium`. The end-to-end tests log in as **alice** and create uniquely named wallets, contacts and groups in her account every time they run.
+The first time, run `npx playwright install chromium`. The end-to-end tests log in as **alice** and create uniquely named wallets, contacts and tags in her account every time they run.
 
 ## Known limitations
 

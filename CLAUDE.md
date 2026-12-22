@@ -1,6 +1,6 @@
 # Ledger — guide for Claude
 
-Personal finance app: wallets, income/expenses, transfers, loans, splits, groups and settlements, on a **double-entry ledger**. .NET 10 **modular monolith** (API + console) + **Angular** web client, Keycloak, PostgreSQL, RabbitMQ.
+Personal finance app: wallets, income/expenses, transfers, loans, splits, payments and tags, on a **double-entry ledger**. .NET 10 **modular monolith** (API + console) + **Angular** web client, Keycloak, PostgreSQL, RabbitMQ.
 
 Deeper references (read them before big changes): `documentation/README.md` (decisions, accounting model, flows, problems solved; sections 13–15 cover the web client, dates/reports and edits), `Migrations.md`, `README.md`, `clients/web/README.md`.
 
@@ -55,7 +55,7 @@ clients/web         Angular 22 standalone + signals + zoneless, Tailwind 4, CDK 
 tests/              UnitTests · ArchitectureTests (NetArchTest) · IntegrationTests (real API + Testcontainers)
 ```
 
-Modules: **Identity** (Keycloak `sub` → internal user, `ledger_user_id` claim via provisioning middleware), **Accounts** (categories / account catalogue), **Wallets**, **Transactions** (the double-entry ledger, reports, summary, lock date), **Contacts**, **Groups**, **Debts** (loans, existing debts, splits, settlements, change confirmations), **Investments** (assets, holdings at average cost, append-only trades posted through `InvestmentPostingRequested`, manual prices; valued at the latest sell price outside the ledger — documentation §16).
+Modules: **Identity** (Keycloak `sub` → internal user, `ledger_user_id` claim via provisioning middleware), **Accounts** (categories / account catalogue), **Wallets**, **Transactions** (the double-entry ledger, reports, summary, lock date, private **tags**), **Contacts**, **Debts** (loans, existing debts, splits, settlements, change confirmations), **Investments** (assets, holdings at average cost, append-only trades posted through `InvestmentPostingRequested`, manual prices; valued at the latest sell price outside the ledger — documentation §16).
 
 ### Layer rules (enforced by `tests/Ledger.ArchitectureTests`)
 * A module references **only the `.Contracts`** of other modules (integration events). Never another module's Domain/Application/Infrastructure, and never another module's tables or schema.
@@ -76,7 +76,7 @@ Modules: **Identity** (Keycloak `sub` → internal user, `ledger_user_id` claim 
 * Cross-module data is read from **local projections** (`known_*` tables) kept up to date by events — never by querying another module.
 
 ### Accounting model (Transactions)
-* Every `Transaction` has postings that **balance per currency**. Accounts: wallets, categories, Receivables/Payables (with a **counterparty**: person or group), Opening balances, Currency exchange, Uncategorized (income), Pending settlements, Balance adjustments.
+* Every `Transaction` has postings that **balance per currency**. Accounts: wallets, categories, Receivables/Payables (with a **counterparty**: a person), Opening balances, Currency exchange, Uncategorized (income), Pending settlements, Balance adjustments.
 * **A wallet never goes negative.** `LedgerWriter` checks the **final** balance per wallet over the whole batch and locks accounts; always write through it.
 * **Posted transactions are never modified or deleted.** Changes = reversal (same date, negated postings, `ReversalOfId`) + new revision (`EntryId`, `Revision`, `ChangeAction`, required reason). "Current" = not reversed and not a reversal. Reports count income/expenses from **current** transactions only; balances/net worth use every posting.
 * **Lock date** (`books_locks`): nothing dated on or before it can be written for that owner (`books.locked`).
@@ -87,8 +87,13 @@ Modules: **Identity** (Keycloak `sub` → internal user, `ledger_user_id` claim 
 * Loans, splits, settlements and existing debts are **asynchronous**: the API answers `202` with an operation (`Pending → Completed | Rejected`); clients poll (`OperationTracker` in web, `WaitForOperationAsync` in console).
 * Operations are built by `OperationFactory` **from the initiator's point of view** (their contacts, wallets, category). Changes are `OperationChange`s: linked users involved approve; the author and those who accept get the new version, rejecters keep the old one (operation `IsDisputed`). Paid debts (fully or partly) must have their payments changed or undone first (`debt.settled`).
 * Non-registered contacts have no books: only registered users get ledger legs.
-* **Payments** (outside groups) pay debts **oldest first** (`PaymentAllocation`, documentation §20): mutual debts cancel out, any extra becomes a debt the other way; `debt_payments` rows record what each payment paid and `Debt.Paid` what is left. Settlements with scope `Payment`; groups still use `GroupPair`. Paid loans/splits/existing debts are blocked until their payments change.
+* **Debts are per person and cancel out by themselves** (documentation §22): `DebtOffset` rows in Debts are derived and recomputed for the pair and currency after every change; they post nothing to the ledger, and the summary and reports net per person. An operation that was only offset can change; one paid with money cannot.
+* **Payments** pay debts **oldest first** (`PaymentAllocation`, documentation §20): mutual debts cancel out, any extra becomes a debt the other way; `debt_payments` rows record what each payment paid and `Debt.Paid` what is left. Settlements with scope `Payment`. Paid loans/splits/existing debts are blocked until their payments change.
+* **There are no groups anymore** (documentation §22): `GroupClosingRunner` converts old ones at startup into debts per person and tags. Their operations keep `GroupId` as read-only history (`operation.group_closed`); don't remove the columns, enum values or `known_group_members`.
 * Linking a contact that is already in use is a **link request** the user accepts; it merges the person id into the user (Debts re-keys, Transactions keeps the old id as a counterparty alias) and copies the shared history into the user's books (documentation §17).
+
+### Tags
+* `Tag` + `EntryTag` in Transactions, private to their owner, attached to the ledger **`EntryId`** (every version keeps them). Only income, expenses and splits. For splits they travel in `LedgerPostingRequested.InitiatorTagIds`. Changing tags is not a ledger change: no revision, no lock date.
 
 ### Web client (`clients/web/src/app`)
 * `core/api/ledger-api.ts` (typed client) + `core/api/models.ts` (mirror of API DTOs, enums as string unions). `core/api/error-messages.ts` maps API error `code`s to localized text — add new codes there.
