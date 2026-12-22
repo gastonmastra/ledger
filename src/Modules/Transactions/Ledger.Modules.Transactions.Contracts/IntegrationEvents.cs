@@ -68,6 +68,7 @@ public static class LedgerPostingKinds
     public const string Split = nameof(Split);
     public const string Settlement = nameof(Settlement);
     public const string InitialDebt = nameof(InitialDebt);
+    public const string DebtCancellation = nameof(DebtCancellation);
 }
 
 public sealed record LedgerPostingCompleted(Guid OperationId);
