@@ -10,6 +10,7 @@ public static class DependencyInjection
         services.AddScoped<AccountResolver>();
         services.AddScoped<LedgerWriter>();
         services.AddScoped<MovementFactory>();
+        services.AddScoped<TagBook>();
         services.AddScoped<Queries.TransactionMapper>();
 
         return services;

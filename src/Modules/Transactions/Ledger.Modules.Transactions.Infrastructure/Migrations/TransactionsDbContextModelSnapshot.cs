@@ -124,6 +124,21 @@ namespace Ledger.Modules.Transactions.Infrastructure.Migrations
                     b.ToTable("counterparties", "transactions");
                 });
 
+            modelBuilder.Entity("Ledger.Modules.Transactions.Domain.EntryTag", b =>
+                {
+                    b.Property<Guid>("EntryId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("TagId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("EntryId", "TagId");
+
+                    b.HasIndex("TagId");
+
+                    b.ToTable("entry_tags", "transactions");
+                });
+
             modelBuilder.Entity("Ledger.Modules.Transactions.Domain.LedgerAccount", b =>
                 {
                     b.Property<Guid>("Id")
@@ -259,6 +274,31 @@ namespace Ledger.Modules.Transactions.Infrastructure.Migrations
                     b.ToTable("postings", "transactions");
                 });
 
+            modelBuilder.Entity("Ledger.Modules.Transactions.Domain.Tag", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<Guid>("OwnerId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OwnerId", "Name")
+                        .IsUnique();
+
+                    b.ToTable("tags", "transactions");
+                });
+
             modelBuilder.Entity("Ledger.Modules.Transactions.Domain.Transaction", b =>
                 {
                     b.Property<Guid>("Id")
@@ -319,6 +359,15 @@ namespace Ledger.Modules.Transactions.Infrastructure.Migrations
                     b.HasIndex("OwnerId", "OccurredAt");
 
                     b.ToTable("transactions", "transactions");
+                });
+
+            modelBuilder.Entity("Ledger.Modules.Transactions.Domain.EntryTag", b =>
+                {
+                    b.HasOne("Ledger.Modules.Transactions.Domain.Tag", null)
+                        .WithMany()
+                        .HasForeignKey("TagId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Ledger.Modules.Transactions.Domain.Posting", b =>

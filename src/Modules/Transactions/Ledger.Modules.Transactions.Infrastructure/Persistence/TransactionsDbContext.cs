@@ -17,6 +17,8 @@ public sealed class TransactionsDbContext(DbContextOptions<TransactionsDbContext
     public DbSet<PendingWalletAssignment> PendingWalletAssignments => Set<PendingWalletAssignment>();
     public DbSet<Counterparty> Counterparties => Set<Counterparty>();
     public DbSet<BooksLock> BooksLocks => Set<BooksLock>();
+    public DbSet<Tag> Tags => Set<Tag>();
+    public DbSet<EntryTag> EntryTags => Set<EntryTag>();
 
     public Task<T> InTransactionAsync<T>(Func<Task<T>> work, CancellationToken cancellationToken)
         => PersistenceExtensions.InTransactionAsync(this, work, cancellationToken);
@@ -50,7 +52,7 @@ public sealed class TransactionsDbContext(DbContextOptions<TransactionsDbContext
     public void DiscardLedgerChanges()
     {
         var entries = ChangeTracker.Entries()
-            .Where(e => e.Entity is Transaction or Posting or LedgerAccount or PendingWalletAssignment)
+            .Where(e => e.Entity is Transaction or Posting or LedgerAccount or PendingWalletAssignment or EntryTag)
             .ToList();
 
         foreach (var entry in entries)
