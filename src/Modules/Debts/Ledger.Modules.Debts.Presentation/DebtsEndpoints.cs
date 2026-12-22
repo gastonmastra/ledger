@@ -27,7 +27,8 @@ public sealed record RecordSplitRequest(
     Guid? GroupId = null,
     Guid? CategoryId = null,
     DateTimeOffset? OccurredAt = null,
-    string? Description = null);
+    string? Description = null,
+    IReadOnlyList<Guid>? TagIds = null);
 
 public sealed record RecordInitialDebtRequest(
     Guid ContactId,
@@ -127,7 +128,7 @@ public static class DebtsEndpoints
                     new RecordSplitCommand(
                         user.UserId, request.GroupId, request.Total, request.Currency, request.Method,
                         request.Payers, request.Participants, request.CategoryId,
-                        request.OccurredAt ?? DateTimeOffset.UtcNow, request.Description),
+                        request.OccurredAt ?? DateTimeOffset.UtcNow, request.Description, request.TagIds),
                     ct)))
             .WithSummary("Split an expense among people; any number of payers (asynchronous)");
 

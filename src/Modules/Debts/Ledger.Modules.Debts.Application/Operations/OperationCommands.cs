@@ -42,7 +42,8 @@ public sealed record RecordSplitCommand(
     IReadOnlyList<SplitParticipant> Participants,
     Guid? CategoryId,
     DateTimeOffset OccurredAt,
-    string? Description) : ICommand<OperationDto>;
+    string? Description,
+    IReadOnlyList<Guid>? TagIds = null) : ICommand<OperationDto>;
 
 /// <summary>
 /// One suggested payment of a group's simplified balances (debts outside groups are paid with
@@ -194,7 +195,7 @@ internal sealed class OperationHandlers(
             command.Payers, command.Participants, command.CategoryId, command.OccurredAt, command.Description,
             requireMyWallet: true, cancellationToken);
 
-        return await RecordAsync(built, command.UserId, cancellationToken);
+        return await RecordAsync(built, command.UserId, cancellationToken, command.TagIds);
     }
 
     public async Task<OperationDto> Handle(SettleCommand command, CancellationToken cancellationToken)
@@ -289,7 +290,11 @@ internal sealed class OperationHandlers(
         return await RecordAsync(built, command.UserId, cancellationToken);
     }
 
-    private async Task<OperationDto> RecordAsync(BuiltOperation built, Guid userId, CancellationToken cancellationToken)
+    private async Task<OperationDto> RecordAsync(
+        BuiltOperation built,
+        Guid userId,
+        CancellationToken cancellationToken,
+        IReadOnlyList<Guid>? tagIds = null)
     {
         await locks.EnsureOpenAsync(built.RegisteredUserIds, [built.Operation.OccurredAt], userId, cancellationToken);
         await merges.EnsureNotMergingAsync(built.Operation.InvolvedPersonIds, cancellationToken);
@@ -298,7 +303,7 @@ internal sealed class OperationHandlers(
         dbContext.Debts.AddRange(built.Debts);
         dbContext.Payments.AddRange(built.Payments);
 
-        await lifecycle.RequestPostingAsync(built.Operation, built.Legs, cancellationToken);
+        await lifecycle.RequestPostingAsync(built.Operation, built.Legs, cancellationToken, tagIds);
 
         return ToDto(built.Operation);
     }
@@ -323,7 +328,8 @@ internal sealed class OperationLifecycle(
     public async Task RequestPostingAsync(
         DebtOperation operation,
         IReadOnlyList<LedgerLeg> legs,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        IReadOnlyList<Guid>? initiatorTagIds = null)
     {
         if (legs.Count == 0)
         {
@@ -339,7 +345,8 @@ internal sealed class OperationLifecycle(
                     operation.Description,
                     operation.Currency.ToString(),
                     operation.InitiatorUserId,
-                    legs),
+                    legs,
+                    initiatorTagIds),
                 cancellationToken);
         }
 
