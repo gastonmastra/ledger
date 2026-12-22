@@ -132,6 +132,20 @@ public sealed record LedgerOpeningsCompleted(Guid MergeId);
 
 public sealed record LedgerOpeningsRejected(Guid MergeId, string Reason);
 
+/// <summary>
+/// An old group became debts between its members (each one arrives as an existing debt, against Opening balances). The
+/// ledger takes the group out of every member's books, also against Opening balances so nothing is gained or lost, and
+/// gives each member a tag with their part of its expenses.
+/// </summary>
+/// <param name="UserIds">Members with books.</param>
+/// <param name="SplitOperationIds">Every version of the group's expenses.</param>
+public sealed record LedgerGroupClosingRequested(
+    Guid GroupId,
+    string Name,
+    DateTimeOffset OccurredAt,
+    IReadOnlyList<Guid> UserIds,
+    IReadOnlyList<Guid> SplitOperationIds);
+
 public static class InvestmentPostingKinds
 {
     public const string Buy = nameof(Buy);
