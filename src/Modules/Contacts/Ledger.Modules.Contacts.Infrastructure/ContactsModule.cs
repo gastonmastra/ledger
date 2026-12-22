@@ -4,7 +4,6 @@ using Ledger.BuildingBlocks.Infrastructure.Messaging;
 using Ledger.Modules.Contacts.Application;
 using Ledger.Modules.Contacts.Infrastructure.Persistence;
 using Ledger.Modules.Debts.Contracts;
-using Ledger.Modules.Groups.Contracts;
 using Ledger.Modules.Identity.Contracts;
 using MassTransit;
 using MediatR;
@@ -33,29 +32,6 @@ internal sealed class DebtOperationCompletedConsumer(ISender sender, ContactsDbC
         => sender.Send(
             new EnsureMutualContactsCommand(context.Message.Parties
                 .Select(p => new PersonReference(p.PersonId, p.DisplayName, p.UserId))
-                .ToList()),
-            context.CancellationToken);
-}
-
-/// <summary>Members of a shared group see each other in their contacts.</summary>
-internal sealed class GroupCreatedConsumer(ISender sender, ContactsDbContext dbContext)
-    : ModuleConsumer<GroupCreated, ContactsDbContext>(dbContext)
-{
-    protected override Task Handle(ConsumeContext<GroupCreated> context)
-        => sender.Send(
-            new EnsureMutualContactsCommand(context.Message.Members
-                .Select(m => new PersonReference(m.PersonId, m.DisplayName, m.UserId))
-                .ToList()),
-            context.CancellationToken);
-}
-
-internal sealed class GroupMemberAddedConsumer(ISender sender, ContactsDbContext dbContext)
-    : ModuleConsumer<GroupMemberAdded, ContactsDbContext>(dbContext)
-{
-    protected override Task Handle(ConsumeContext<GroupMemberAdded> context)
-        => sender.Send(
-            new EnsureMutualContactsCommand(context.Message.Members
-                .Select(m => new PersonReference(m.PersonId, m.DisplayName, m.UserId))
                 .ToList()),
             context.CancellationToken);
 }
@@ -105,8 +81,6 @@ public static class ContactsModule
             Name,
             typeof(UserRegisteredConsumer),
             typeof(DebtOperationCompletedConsumer),
-            typeof(GroupCreatedConsumer),
-            typeof(GroupMemberAddedConsumer),
             typeof(PersonMergedConsumer),
             typeof(PersonMergeFailedConsumer));
 

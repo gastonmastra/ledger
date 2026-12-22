@@ -12,7 +12,6 @@
     <ProjectReference Include="..\..\..\BuildingBlocks\Ledger.BuildingBlocks.Infrastructure\Ledger.BuildingBlocks.Infrastructure.csproj" />
     <ProjectReference Include="..\..\Identity\Ledger.Modules.Identity.Contracts\Ledger.Modules.Identity.Contracts.csproj" />
     <ProjectReference Include="..\..\Debts\Ledger.Modules.Debts.Contracts\Ledger.Modules.Debts.Contracts.csproj" />
-    <ProjectReference Include="..\..\Groups\Ledger.Modules.Groups.Contracts\Ledger.Modules.Groups.Contracts.csproj" />
   </ItemGroup>
 
 </Project>

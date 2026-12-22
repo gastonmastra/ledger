@@ -16,7 +16,7 @@ public enum LinkRequestStatus
 }
 
 /// <summary>
-/// The owner wants a contact that already takes part in debts or groups to become a registered user. Accepting it
+/// The owner wants a contact that already takes part in debts to become a registered user. Accepting it
 /// merges that person into the user everywhere and copies the shared history into the user's books.
 /// </summary>
 public sealed class ContactLinkRequest
