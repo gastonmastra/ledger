@@ -25,5 +25,7 @@ public enum TransactionKind
     /// <summary>An investment the user already owned before using Ledger.</summary>
     InvestmentOpening,
     /// <summary>What an old group owed the user (or the other way) became debts with its members.</summary>
-    GroupClosing
+    GroupClosing,
+    /// <summary>A debt that will not be paid: an expense of the creditor, income of the debtor; no wallet changes.</summary>
+    DebtCancellation
 }
