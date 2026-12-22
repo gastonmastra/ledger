@@ -14,7 +14,7 @@ public class DebtNettingTests
 
     private static Debt OpenDebtOf(Guid creditor, Guid debtor, decimal amount)
     {
-        var debt = Debt.Create(Guid.NewGuid(), null, creditor, debtor, amount, Currency.EUR);
+        var debt = Debt.Create(Guid.NewGuid(), creditor, debtor, amount, Currency.EUR);
         debt.Activate();
         return debt;
     }

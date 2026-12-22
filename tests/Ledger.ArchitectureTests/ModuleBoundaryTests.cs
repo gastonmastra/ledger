@@ -9,7 +9,7 @@ namespace Ledger.ArchitectureTests;
 /// </summary>
 public class ModuleBoundaryTests
 {
-    public static readonly string[] Modules = ["Identity", "Accounts", "Wallets", "Transactions", "Contacts", "Groups", "Debts", "Investments"];
+    public static readonly string[] Modules = ["Identity", "Accounts", "Wallets", "Transactions", "Contacts", "Debts", "Investments"];
 
     private static readonly string[] InternalLayers = ["Domain", "Application", "Infrastructure", "Presentation"];
 

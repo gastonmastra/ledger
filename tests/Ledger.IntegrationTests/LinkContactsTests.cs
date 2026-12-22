@@ -5,7 +5,7 @@ using static Ledger.IntegrationTests.ApiHelpers;
 
 namespace Ledger.IntegrationTests;
 
-/// <summary>Linking a contact that already has debts or groups to the account the person created later.</summary>
+/// <summary>Linking a contact that already has debts to the account the person created later.</summary>
 [Collection(LedgerCollection.Name)]
 public class LinkContactsTests(LedgerApiFactory factory)
 {
@@ -213,44 +213,6 @@ public class LinkContactsTests(LedgerApiFactory factory)
                    && people[0].GetProperty("owedToMe").GetDecimal() == 40 ? (object)true : null;
         }, "one balance with Pedro");
         Assert.Equal(1, (await alice.GetJsonAsync($"/api/transactions?contactId={newContact}")).GetProperty("totalCount").GetInt32());
-    }
-
-    [Fact]
-    public async Task A_group_member_gets_the_group_and_their_position()
-    {
-        var alice = factory.ClientFor(NewUser("alice"));
-        var aliceId = (await alice.GetJsonAsync("/api/me")).GetProperty("personId").GetGuid();
-        var bank = await alice.CreateReadyWalletAsync("Bank", "EUR", 200);
-        var contactId = (await alice.PostJsonAsync("/api/contacts", new { name = "Pedro" })).GetProperty("id").GetGuid();
-        var oldPersonId = await PersonIdOfAsync(alice, contactId);
-        var group = await alice.PostJsonAsync("/api/groups", new { name = "Trip", contactIds = new[] { contactId } });
-        var groupId = group.GetProperty("id").GetGuid();
-
-        var hotel = await EventuallyAsync(async () =>
-        {
-            var response = await alice.PostAsJsonAsync("/api/debts/splits", new
-            {
-                groupId, total = 100, currency = "EUR", method = "Equal", description = "Hotel", occurredAt = DateTimeOffset.UtcNow.AddDays(-2),
-                payers = new[] { new { personId = aliceId, amount = 100, walletId = bank } },
-                participants = new[] { new { personId = aliceId }, new { personId = oldPersonId } }
-            }, Json);
-            return response.StatusCode == HttpStatusCode.Accepted ? (object?)await response.Content.ReadFromJsonAsync<JsonElement>(Json) : null;
-        }, "the group to reach Debts");
-        await alice.CompletedOperationAsync((JsonElement)hotel);
-
-        var (pedro, email, _) = await NewAccountAsync("pedro");
-        var request = await RequestLinkAsync(alice, contactId, email);
-        await AcceptAsync(pedro, alice, request);
-
-        await EventuallyAsync(async () =>
-            (await pedro.GetJsonAsync("/api/groups")).EnumerateArray().Any(g => g.GetProperty("id").GetGuid() == groupId) ? (object)true : null,
-            "Pedro sees the group");
-        await EventuallyAsync(async () =>
-        {
-            var people = (await pedro.GetJsonAsync("/api/summary")).GetProperty("counterparties").EnumerateArray().ToList();
-            return people.Count == 1 && people[0].GetProperty("kind").GetString() == "Group"
-                   && people[0].GetProperty("iOwe").GetDecimal() == 50 ? (object)true : null;
-        }, "Pedro owes the group 50");
     }
 
     private async Task<(HttpClient Alice, Guid ContactId, Guid AliceId)> AliceWithLoanAsync(decimal amount, DateTimeOffset? when = null)

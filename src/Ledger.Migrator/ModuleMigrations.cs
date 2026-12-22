@@ -1,7 +1,6 @@
 using Ledger.Modules.Accounts.Infrastructure.Persistence;
 using Ledger.Modules.Contacts.Infrastructure.Persistence;
 using Ledger.Modules.Debts.Infrastructure;
-using Ledger.Modules.Groups.Infrastructure;
 using Ledger.Modules.Identity.Infrastructure.Persistence;
 using Ledger.Modules.Investments.Infrastructure.Persistence;
 using Ledger.Modules.Transactions.Infrastructure.Persistence;
@@ -22,7 +21,6 @@ public static class ModuleMigrations
         typeof(WalletsDbContext),
         typeof(TransactionsDbContext),
         typeof(ContactsDbContext),
-        typeof(GroupsDbContext),
         typeof(DebtsDbContext),
         typeof(InvestmentsDbContext)
     ];

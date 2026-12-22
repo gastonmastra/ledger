@@ -2,7 +2,6 @@ using Ledger.Migrator;
 using Ledger.Modules.Accounts.Infrastructure;
 using Ledger.Modules.Contacts.Infrastructure;
 using Ledger.Modules.Debts.Infrastructure;
-using Ledger.Modules.Groups.Infrastructure;
 using Ledger.Modules.Identity.Infrastructure;
 using Ledger.Modules.Investments.Infrastructure;
 using Ledger.Modules.Transactions.Infrastructure;
@@ -25,7 +24,6 @@ builder.Services
     .AddWalletsPersistence(builder.Configuration)
     .AddTransactionsPersistence(builder.Configuration)
     .AddContactsPersistence(builder.Configuration)
-    .AddGroupsPersistence(builder.Configuration)
     .AddDebtsPersistence(builder.Configuration)
     .AddInvestmentsPersistence(builder.Configuration);
 

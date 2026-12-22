@@ -144,7 +144,7 @@ public class PaymentTests
     [Fact]
     public void A_debt_is_settled_once_fully_paid_and_reopens_when_a_payment_is_taken_back()
     {
-        var debt = Debt.Create(Guid.NewGuid(), null, Me, Brother, 50, Currency.EUR);
+        var debt = Debt.Create(Guid.NewGuid(), Me, Brother, 50, Currency.EUR);
         debt.Activate();
 
         debt.ApplyPayment(20);
@@ -184,7 +184,7 @@ public class PaymentTests
 
         var allocation = PaymentAllocation.Allocate(Brother, Me, amount, debts);
         var payment = DebtOperation.Settlement(
-            Me, SettlementScope.Payment, null, Brother, Me, amount, Currency.EUR, Guid.NewGuid(), Day, null);
+            Me, SettlementScope.Payment, Brother, Me, amount, Currency.EUR, Guid.NewGuid(), Day, null);
 
         var legs = LedgerLegs.ForPayment(payment, debts, allocation, brother, me, Me, Guid.NewGuid());
 
@@ -211,7 +211,7 @@ public class PaymentTests
         var debt = new OpenDebt(Guid.NewGuid(), Me, carl.PersonId, 40, Day, Day);
         var allocation = PaymentAllocation.Allocate(carl.PersonId, Me, 25, [debt]);
         var payment = DebtOperation.Settlement(
-            Me, SettlementScope.Payment, null, carl.PersonId, Me, 25, Currency.EUR, Guid.NewGuid(), Day, null);
+            Me, SettlementScope.Payment, carl.PersonId, Me, 25, Currency.EUR, Guid.NewGuid(), Day, null);
 
         var leg = Assert.Single(LedgerLegs.ForPayment(payment, [debt], allocation, carl, me, Me, Guid.NewGuid()));
 
