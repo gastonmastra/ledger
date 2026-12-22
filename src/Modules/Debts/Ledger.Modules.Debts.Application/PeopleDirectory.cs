@@ -49,25 +49,7 @@ internal sealed class PeopleDirectory(IDebtsDbContext dbContext)
         return people;
     }
 
-    /// <summary>Members of a group the user belongs to, by person id.</summary>
-    public async Task<(string GroupName, IReadOnlyDictionary<Guid, PersonInfo> Members)> GroupAsync(
-        Guid userId,
-        Guid groupId,
-        CancellationToken cancellationToken)
-    {
-        var members = await dbContext.GroupMembers.AsNoTracking()
-            .Where(x => x.GroupId == groupId)
-            .ToListAsync(cancellationToken);
-
-        if (members.All(m => m.UserId != userId))
-            throw new NotFoundException("Group", groupId);
-
-        return (
-            members[0].GroupName,
-            members.ToDictionary(m => m.PersonId, m => new PersonInfo(m.PersonId, m.DisplayName, m.UserId)));
-    }
-
-    /// <summary>Best known names for display: my contacts, members of my groups and myself.</summary>
+    /// <summary>Best known names for display: my contacts, members of my old groups and myself.</summary>
     public async Task<Dictionary<Guid, string>> NamesAsync(Guid userId, CancellationToken cancellationToken)
     {
         var names = new Dictionary<Guid, string>();

@@ -2,9 +2,9 @@ using Ledger.BuildingBlocks.Domain;
 using Ledger.Modules.Debts.Domain;
 using Microsoft.EntityFrameworkCore;
 
-namespace Ledger.Modules.Debts.Application.Operations;
+namespace Ledger.Modules.Debts.Application.Groups;
 
-/// <summary>What each member of a group is owed (+) or owes (−), per currency, from completed operations.</summary>
+/// <summary>What each member of an old group is owed (+) or owes (−), per currency, from completed operations.</summary>
 internal sealed class GroupBalances(IDebtsDbContext dbContext)
 {
     public async Task<Dictionary<Currency, Dictionary<Guid, decimal>>> ComputeAsync(

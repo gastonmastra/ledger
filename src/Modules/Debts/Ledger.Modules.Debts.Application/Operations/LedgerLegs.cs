@@ -57,7 +57,7 @@ internal static class LedgerLegs
     }
 
     /// <summary>
-    /// Split outside groups: each registered user records what they paid, what they consumed and
+    /// Split: each registered user records what they paid, what they consumed and
     /// their debts with every other person.
     /// </summary>
     public static IReadOnlyList<LedgerLeg> ForSplit(
@@ -82,28 +82,8 @@ internal static class LedgerLegs
         return legs;
     }
 
-    /// <summary>Split inside a group: each registered member owes to (or is owed by) the group as a whole.</summary>
-    public static IReadOnlyList<LedgerLeg> ForGroupSplit(
-        DebtOperation split,
-        IReadOnlyDictionary<Guid, PersonInfo> members)
-    {
-        var legs = new List<LedgerLeg>();
-
-        foreach (var person in Involved(split).Select(id => members[id]).Where(p => p.UserId is not null))
-        {
-            var net = Paid(split, person.PersonId) - Consumed(split, person.PersonId);
-            List<LedgerPosition> positions = net == 0
-                ? []
-                : [new LedgerPosition(split.GroupId!.Value, net > 0 ? PositionSides.Receivable : PositionSides.Payable, net)];
-
-            AddSplitLeg(legs, split, person, positions);
-        }
-
-        return legs;
-    }
-
     /// <summary>
-    /// A payment between two people outside groups: money changes hands, the debts it pays shrink (both directions
+    /// A payment between two people: money changes hands, the debts it pays shrink (both directions
     /// when mutual debts cancel out) and anything paid beyond that becomes a debt of the payee to the payer.
     /// Each leg balances: cash + Σ positions = 0.
     /// </summary>
@@ -148,33 +128,6 @@ internal static class LedgerLegs
                 person == payer ? -payment.Total : payment.Total,
                 0,
                 positions));
-        }
-
-        return legs;
-    }
-
-    /// <summary>One member pays another the amount suggested by the group's simplified balances.</summary>
-    public static IReadOnlyList<LedgerLeg> ForGroupSettlement(
-        DebtOperation settlement,
-        PersonInfo payer,
-        PersonInfo payee,
-        Guid initiatorUserId,
-        Guid? walletId)
-    {
-        var groupId = settlement.GroupId!.Value;
-        var amount = settlement.Total;
-        var legs = new List<LedgerLeg>();
-
-        if (payer.UserId is { } payerUserId)
-        {
-            legs.Add(new LedgerLeg(payerUserId, payerUserId == initiatorUserId ? walletId : null, null, -amount, 0,
-                [new LedgerPosition(groupId, PositionSides.Payable, amount)]));
-        }
-
-        if (payee.UserId is { } payeeUserId)
-        {
-            legs.Add(new LedgerLeg(payeeUserId, payeeUserId == initiatorUserId ? walletId : null, null, amount, 0,
-                [new LedgerPosition(groupId, PositionSides.Receivable, -amount)]));
         }
 
         return legs;

@@ -3,7 +3,6 @@ using Ledger.Modules.Contacts.Contracts;
 using Ledger.Modules.Debts.Application.Links;
 using Ledger.Modules.Debts.Application.Operations;
 using Ledger.Modules.Debts.Application.Projections;
-using Ledger.Modules.Groups.Contracts;
 using Ledger.Modules.Identity.Contracts;
 using Ledger.Modules.Transactions.Contracts;
 using Ledger.Modules.Wallets.Contracts;
@@ -78,39 +77,6 @@ internal sealed class ContactLinkedConsumer(ISender sender, DebtsDbContext dbCon
             new ProjectContactLinkCommand(c.ContactId, c.PersonId, c.LinkedUserId, c.MergedIntoContactId),
             context.CancellationToken);
     }
-}
-
-internal sealed class GroupCreatedConsumer(ISender sender, DebtsDbContext dbContext)
-    : ModuleConsumer<GroupCreated, DebtsDbContext>(dbContext)
-{
-    protected override Task Handle(ConsumeContext<GroupCreated> context)
-        => sender.Send(
-            new ProjectGroupMembersCommand(
-                context.Message.GroupId,
-                context.Message.Name,
-                context.Message.Members.Select(m => new ProjectGroupMember(m.PersonId, m.DisplayName, m.UserId)).ToList()),
-            context.CancellationToken);
-}
-
-internal sealed class GroupMemberAddedConsumer(ISender sender, DebtsDbContext dbContext)
-    : ModuleConsumer<GroupMemberAdded, DebtsDbContext>(dbContext)
-{
-    protected override Task Handle(ConsumeContext<GroupMemberAdded> context)
-        => sender.Send(
-            new ProjectGroupMembersCommand(
-                context.Message.GroupId,
-                context.Message.GroupName,
-                context.Message.Members.Select(m => new ProjectGroupMember(m.PersonId, m.DisplayName, m.UserId)).ToList()),
-            context.CancellationToken);
-}
-
-internal sealed class GroupMemberRemovedConsumer(ISender sender, DebtsDbContext dbContext)
-    : ModuleConsumer<GroupMemberRemoved, DebtsDbContext>(dbContext)
-{
-    protected override Task Handle(ConsumeContext<GroupMemberRemoved> context)
-        => sender.Send(
-            new RemoveGroupMemberProjectionCommand(context.Message.GroupId, context.Message.PersonId),
-            context.CancellationToken);
 }
 
 internal sealed class WalletCreatedConsumer(ISender sender, DebtsDbContext dbContext)

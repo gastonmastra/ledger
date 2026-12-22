@@ -19,6 +19,7 @@ public sealed class DebtsDbContext(DbContextOptions<DebtsDbContext> options)
     public DbSet<DebtContact> Contacts => Set<DebtContact>();
     public DbSet<DebtUser> Users => Set<DebtUser>();
     public DbSet<DebtGroupMember> GroupMembers => Set<DebtGroupMember>();
+    public DbSet<ClosedGroup> ClosedGroups => Set<ClosedGroup>();
     public DbSet<DebtWallet> Wallets => Set<DebtWallet>();
     public DbSet<DebtBooksLock> BooksLocks => Set<DebtBooksLock>();
     public DbSet<OperationChange> Changes => Set<OperationChange>();
@@ -101,6 +102,7 @@ internal sealed class DebtOperationConfiguration : IEntityTypeConfiguration<Debt
         builder.Property(x => x.Description).HasMaxLength(DebtOperation.DescriptionMaxLength);
         builder.Property(x => x.RejectionReason).HasMaxLength(1000);
         builder.Ignore(x => x.IsCurrent);
+        builder.Ignore(x => x.IsBetweenOthers);
         builder.Ignore(x => x.InvolvedPersonIds);
 
         builder.OwnsMany(x => x.Payers, payer =>
@@ -211,8 +213,6 @@ internal sealed class DebtConfiguration : IEntityTypeConfiguration<Debt>
         builder.Property(x => x.Offset).HasPrecision(19, 4).IsRequired();
         builder.Property(x => x.Currency).HasConversion<string>().HasMaxLength(3).IsRequired();
         builder.Property(x => x.Status).HasConversion<string>().HasMaxLength(20).IsRequired();
-        builder.Ignore(x => x.IsSettling);
-        builder.Ignore(x => x.IsPaid);
         builder.Ignore(x => x.Remaining);
         builder.Ignore(x => x.IsPartiallyPaid);
 
@@ -258,6 +258,7 @@ internal sealed class ProjectionConfigurations :
     IEntityTypeConfiguration<DebtContact>,
     IEntityTypeConfiguration<DebtUser>,
     IEntityTypeConfiguration<DebtGroupMember>,
+    IEntityTypeConfiguration<ClosedGroup>,
     IEntityTypeConfiguration<DebtWallet>,
     IEntityTypeConfiguration<DebtBooksLock>
 {
@@ -289,6 +290,13 @@ internal sealed class ProjectionConfigurations :
         builder.Property(x => x.GroupName).HasMaxLength(100).IsRequired();
         builder.Property(x => x.DisplayName).HasMaxLength(200).IsRequired();
         builder.HasIndex(x => x.UserId);
+    }
+
+    public void Configure(EntityTypeBuilder<ClosedGroup> builder)
+    {
+        builder.ToTable("closed_groups");
+        builder.HasKey(x => x.GroupId);
+        builder.Property(x => x.GroupId).ValueGeneratedNever();
     }
 
     public void Configure(EntityTypeBuilder<DebtWallet> builder)

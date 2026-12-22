@@ -103,6 +103,19 @@ namespace Ledger.Modules.Debts.Infrastructure.Migrations
                     b.ToTable("operation_change_approvals", "debts");
                 });
 
+            modelBuilder.Entity("Ledger.Modules.Debts.Domain.ClosedGroup", b =>
+                {
+                    b.Property<Guid>("GroupId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("ClosedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("GroupId");
+
+                    b.ToTable("closed_groups", "debts");
+                });
+
             modelBuilder.Entity("Ledger.Modules.Debts.Domain.Debt", b =>
                 {
                     b.Property<Guid>("Id")

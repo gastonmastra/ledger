@@ -12,12 +12,6 @@ public sealed record ProjectContactLinkCommand(Guid ContactId, Guid PersonId, Gu
 
 public sealed record ProjectUserCommand(Guid UserId, string DisplayName) : ICommand;
 
-public sealed record ProjectGroupMember(Guid PersonId, string DisplayName, Guid? UserId);
-
-public sealed record ProjectGroupMembersCommand(Guid GroupId, string GroupName, IReadOnlyList<ProjectGroupMember> Members) : ICommand;
-
-public sealed record RemoveGroupMemberProjectionCommand(Guid GroupId, Guid PersonId) : ICommand;
-
 public sealed record ProjectWalletCommand(Guid WalletId, Guid UserId, string Currency) : ICommand;
 
 public sealed record RemoveWalletProjectionCommand(Guid WalletId) : ICommand;
@@ -28,8 +22,6 @@ internal sealed class ProjectionHandlers(IDebtsDbContext dbContext)
     : ICommandHandler<ProjectContactCommand>,
       ICommandHandler<ProjectContactLinkCommand>,
       ICommandHandler<ProjectUserCommand>,
-      ICommandHandler<ProjectGroupMembersCommand>,
-      ICommandHandler<RemoveGroupMemberProjectionCommand>,
       ICommandHandler<ProjectWalletCommand>,
       ICommandHandler<RemoveWalletProjectionCommand>,
       ICommandHandler<ProjectBooksLockCommand>
@@ -76,34 +68,6 @@ internal sealed class ProjectionHandlers(IDebtsDbContext dbContext)
             return;
 
         dbContext.Users.Add(DebtUser.Create(command.UserId, command.DisplayName));
-        await dbContext.SaveChangesAsync(cancellationToken);
-    }
-
-    public async Task Handle(ProjectGroupMembersCommand command, CancellationToken cancellationToken)
-    {
-        var existing = await dbContext.GroupMembers
-            .Where(m => m.GroupId == command.GroupId)
-            .Select(m => m.PersonId)
-            .ToListAsync(cancellationToken);
-
-        foreach (var member in command.Members.Where(m => !existing.Contains(m.PersonId)))
-        {
-            dbContext.GroupMembers.Add(DebtGroupMember.Create(
-                command.GroupId, command.GroupName, member.PersonId, member.DisplayName, member.UserId));
-        }
-
-        await dbContext.SaveChangesAsync(cancellationToken);
-    }
-
-    public async Task Handle(RemoveGroupMemberProjectionCommand command, CancellationToken cancellationToken)
-    {
-        var member = await dbContext.GroupMembers.SingleOrDefaultAsync(
-            m => m.GroupId == command.GroupId && m.PersonId == command.PersonId, cancellationToken);
-
-        if (member is null)
-            return;
-
-        dbContext.GroupMembers.Remove(member);
         await dbContext.SaveChangesAsync(cancellationToken);
     }
 

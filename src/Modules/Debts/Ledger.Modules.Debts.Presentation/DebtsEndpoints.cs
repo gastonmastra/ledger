@@ -24,7 +24,6 @@ public sealed record RecordSplitRequest(
     SplitMethod Method,
     IReadOnlyList<SplitPayer> Payers,
     IReadOnlyList<SplitParticipant> Participants,
-    Guid? GroupId = null,
     Guid? CategoryId = null,
     DateTimeOffset? OccurredAt = null,
     string? Description = null,
@@ -42,7 +41,7 @@ public sealed record RecordInitialDebtRequest(
 /// New values of a loan, existing debt, split or settlement (every field of its kind is sent again)
 /// and why it changes. Loan: contactId, walletId, amount. Existing debt: contactId, direction,
 /// amount, currency. Split: amount (total), currency, method, payers, participants, categoryId.
-/// Payment: amount, walletId (only whoever recorded it can change the amount). Group settlement: walletId.
+/// Payment: amount, walletId (only whoever recorded it can change the amount).
 /// Only whoever recorded it can change the contact, wallets, category or currency.
 /// </summary>
 public sealed record ReviseOperationRequest(
@@ -63,17 +62,7 @@ public sealed record OperationReasonRequest(string Reason);
 
 public sealed record RespondToChangeRequest(string? Reason = null);
 
-/// <summary>One suggested payment of a group's simplified balances.</summary>
-public sealed record SettleRequest(
-    Guid GroupId,
-    Guid FromPersonId,
-    Guid ToPersonId,
-    string Currency,
-    Guid? WalletId = null,
-    DateTimeOffset? OccurredAt = null,
-    string? Description = null);
-
-/// <summary>Money paid between me and a contact (outside groups), applied to our debts oldest first.</summary>
+/// <summary>Money paid between me and a contact, applied to our debts oldest first.</summary>
 public sealed record RecordPaymentRequest(
     Guid ContactId,
     string Currency,
@@ -126,19 +115,11 @@ public static class DebtsEndpoints
         debts.MapPost("/splits", async (RecordSplitRequest request, ICurrentUser user, ISender sender, CancellationToken ct) =>
                 Accepted(await sender.Send(
                     new RecordSplitCommand(
-                        user.UserId, request.GroupId, request.Total, request.Currency, request.Method,
+                        user.UserId, request.Total, request.Currency, request.Method,
                         request.Payers, request.Participants, request.CategoryId,
                         request.OccurredAt ?? DateTimeOffset.UtcNow, request.Description, request.TagIds),
                     ct)))
             .WithSummary("Split an expense among people; any number of payers (asynchronous)");
-
-        debts.MapPost("/settlements", async (SettleRequest request, ICurrentUser user, ISender sender, CancellationToken ct) =>
-                Accepted(await sender.Send(
-                    new SettleCommand(
-                        user.UserId, request.GroupId, request.FromPersonId, request.ToPersonId, request.Currency,
-                        request.WalletId, request.OccurredAt ?? DateTimeOffset.UtcNow, request.Description),
-                    ct)))
-            .WithSummary("Pay one of a group's suggested payments (asynchronous)");
 
         debts.MapPost("/payments", async (RecordPaymentRequest request, ICurrentUser user, ISender sender, CancellationToken ct) =>
                 Accepted(await sender.Send(
@@ -161,7 +142,6 @@ public static class DebtsEndpoints
 
         debts.MapGet("/operations", async (
                 OperationKind? kind,
-                Guid? groupId,
                 Guid? personId,
                 bool? includeHistory,
                 int? page,
@@ -170,7 +150,7 @@ public static class DebtsEndpoints
                 ISender sender,
                 CancellationToken ct) =>
                 Results.Ok(await sender.Send(
-                    new GetOperationsQuery(user.UserId, kind, groupId, personId, includeHistory ?? false, page ?? 1, pageSize ?? 30),
+                    new GetOperationsQuery(user.UserId, kind, personId, includeHistory ?? false, page ?? 1, pageSize ?? 30),
                     ct)))
             .WithSummary("Loans, existing debts, splits and settlements I am part of, newest first");
 
@@ -180,7 +160,7 @@ public static class DebtsEndpoints
 
         debts.MapGet("/link-requests/{id:guid}/preview", async (Guid id, ICurrentUser user, ISender sender, CancellationToken ct) =>
                 Results.Ok(await sender.Send(new GetLinkPreviewQuery(user.UserId, id), ct)))
-            .WithSummary("What accepting a link request copies into the linked user's books: balances per person or group");
+            .WithSummary("What accepting a link request copies into the linked user's books: balances per person");
 
         debts.MapGet("/operations/{id:guid}/history", async (Guid id, ICurrentUser user, ISender sender, CancellationToken ct) =>
                 Results.Ok(await sender.Send(new GetOperationHistoryQuery(user.UserId, id), ct)))
@@ -218,12 +198,6 @@ public static class DebtsEndpoints
         debts.MapGet("/activity", async (int? page, int? pageSize, ICurrentUser user, ISender sender, CancellationToken ct) =>
                 Results.Ok(await sender.Send(new GetDebtActivityQuery(user.UserId, page ?? 1, pageSize ?? 30), ct)))
             .WithSummary("Recent changes of shared operations I requested or was asked about");
-
-        endpoints.MapGet("/api/groups/{id:guid}/balances", async (Guid id, ICurrentUser user, ISender sender, CancellationToken ct) =>
-                Results.Ok(await sender.Send(new GetGroupBalancesQuery(user.UserId, id), ct)))
-            .WithTags("Groups")
-            .RequireAuthorization()
-            .WithSummary("Group balances, simplified suggested payments and raw debts");
 
         return endpoints;
     }

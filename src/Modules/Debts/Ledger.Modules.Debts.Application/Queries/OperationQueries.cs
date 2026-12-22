@@ -84,7 +84,6 @@ public sealed record OperationDetailsDto(
 public sealed record GetOperationsQuery(
     Guid UserId,
     OperationKind? Kind = null,
-    Guid? GroupId = null,
     Guid? PersonId = null,
     bool IncludeHistory = false,
     int Page = 1,
@@ -163,9 +162,6 @@ internal sealed class OperationQueryHandlers(IDebtsDbContext dbContext, PeopleDi
 
         if (query.Kind is { } kind)
             operations = operations.Where(o => o.Kind == kind);
-
-        if (query.GroupId is { } groupId)
-            operations = operations.Where(o => o.GroupId == groupId);
 
         if (query.PersonId is { } personId)
             operations = operations.Where(o => o.FromPersonId == personId
@@ -250,7 +246,7 @@ internal sealed class OperationQueryHandlers(IDebtsDbContext dbContext, PeopleDi
         return new PagedResult<ChangeDto>(await ToChangeDtosAsync(me, items, cancellationToken), page, pageSize, total);
     }
 
-    /// <summary>Operations the user is part of, or of a group they belong to.</summary>
+    /// <summary>Operations the user is part of, or of an old group they belonged to.</summary>
     private IQueryable<DebtOperation> Visible(Guid userId)
     {
         var myGroups = dbContext.GroupMembers.Where(m => m.UserId == userId).Select(m => m.GroupId);
@@ -331,19 +327,20 @@ internal sealed class OperationQueryHandlers(IDebtsDbContext dbContext, PeopleDi
 
             var opDebts = debts.Where(d => d.OperationId == o.Id).ToList();
             var opDebtIds = opDebts.Select(d => d.Id).ToHashSet();
-            var settlements = opDebts
-                .Where(d => d.SettlementOperationId != null && (d.Status == DebtStatus.Settled || d.IsSettling))
-                .Select(d => d.SettlementOperationId!.Value)
-                .Concat(paidBy.Where(p => opDebtIds.Contains(p.DebtId)).Select(p => p.SettlementOperationId))
+            var settlements = paidBy
+                .Where(p => opDebtIds.Contains(p.DebtId))
+                .Select(p => p.SettlementOperationId)
                 .Distinct()
                 .ToList();
 
             string? blocked = null;
 
-            // Group settlements never block; a payment is blocked when the debt it created was paid.
-            if (o.PendingChangeId is not null)
+            // A payment is blocked when the debt it created was paid.
+            if (o.GroupId is not null)
+                blocked = "operation.group_closed";
+            else if (o.PendingChangeId is not null)
                 blocked = "operation.change_pending";
-            else if (!(o.Kind == OperationKind.Settlement && o.GroupId is not null) && settlements.Count != 0)
+            else if (settlements.Count != 0)
                 blocked = "debt.settled";
 
             List<PaymentAllocationDto>? allocations = null;
@@ -424,9 +421,10 @@ internal sealed class OperationQueryHandlers(IDebtsDbContext dbContext, PeopleDi
                 o.Shares.Select(s => new PersonAmountDto(s.PersonId, Name(s.PersonId), s.Amount)).ToList(),
                 o.IsDisputed,
                 pending,
+                isCurrent && blocked is null && !o.IsBetweenOthers,
                 isCurrent && blocked is null,
-                isCurrent && blocked is null,
-                o.Status == OperationStatus.Deleted && isLatest && o.PendingChangeId is null && o.Kind != OperationKind.Settlement,
+                o.Status == OperationStatus.Deleted && isLatest && blocked is null && !o.IsBetweenOthers
+                    && o.Kind != OperationKind.Settlement,
                 blocked,
                 settlements,
                 allocations,

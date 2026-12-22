@@ -4,8 +4,8 @@ namespace Ledger.Modules.Debts.Domain;
 
 /// <summary>
 /// Money one person owes another, produced by a loan, an existing debt, a split or a payment that paid more than
-/// what was owed. Outside groups it is paid by <see cref="DebtPayment"/>s (maybe partially, oldest first);
-/// group debts are settled all at once when the group is even (<see cref="SettlementOperationId"/>).
+/// what was owed. It is paid by <see cref="DebtPayment"/>s (maybe partially, oldest first) and cancels out with debts
+/// in the other direction (<see cref="DebtOffset"/>).
 /// </summary>
 public sealed class Debt
 {
@@ -18,12 +18,14 @@ public sealed class Debt
     /// <summary>The loan or split that created the debt.</summary>
     public Guid OperationId { get; private set; }
 
+    /// <summary>Only debts of the old groups: closed with their group and kept as history.</summary>
     public Guid? GroupId { get; private set; }
+
     public Guid CreditorPersonId { get; private set; }
     public Guid DebtorPersonId { get; private set; }
     public decimal Amount { get; private set; }
 
-    /// <summary>Paid so far by completed payments (outside groups) or the whole amount once settled.</summary>
+    /// <summary>Paid so far by completed payments.</summary>
     public decimal Paid { get; private set; }
 
     /// <summary>Cancelled out with debts in the other direction (<see cref="DebtOffset"/>): no money moved.</summary>
@@ -35,17 +37,14 @@ public sealed class Debt
     public Currency Currency { get; private set; }
     public DebtStatus Status { get; private set; }
 
-    /// <summary>Group debts only: the group settlement that settled it, while it is in progress or once done.</summary>
+    /// <summary>Only debts of the old groups: the group payment that settled it.</summary>
     public Guid? SettlementOperationId { get; private set; }
 
     public DateTimeOffset CreatedAt { get; private set; }
     public DateTimeOffset? SettledAt { get; private set; }
 
-    public bool IsSettling => Status == DebtStatus.Open && SettlementOperationId is not null;
-
     public static Debt Create(
         Guid operationId,
-        Guid? groupId,
         Guid creditorPersonId,
         Guid debtorPersonId,
         decimal amount,
@@ -60,7 +59,6 @@ public sealed class Debt
         {
             Id = Guid.NewGuid(),
             OperationId = operationId,
-            GroupId = groupId,
             CreditorPersonId = creditorPersonId,
             DebtorPersonId = debtorPersonId,
             Amount = amount,
@@ -84,29 +82,18 @@ public sealed class Debt
             Status = DebtStatus.Rejected;
     }
 
-    public void StartSettlement(Guid settlementOperationId)
+    /// <summary>Its group became debts between people: this one no longer counts.</summary>
+    public void CloseWithGroup()
     {
-        if (Status != DebtStatus.Open)
-            throw new DomainException("debt.not_open", "Only open debts can be settled.");
-
-        if (IsSettling)
-            throw new DomainException("debt.settling", "The debt is already being settled.");
-
-        SettlementOperationId = settlementOperationId;
-    }
-
-    public void CompleteSettlement(Guid settlementOperationId)
-    {
-        if (Status == DebtStatus.Settled)
+        if (GroupId is null || Status != DebtStatus.Open)
             return;
 
-        SettlementOperationId = settlementOperationId;
         Paid = Amount;
         Status = DebtStatus.Settled;
         SettledAt = DateTimeOffset.UtcNow;
     }
 
-    /// <summary>A payment was recorded (outside groups): fully paid debts become Settled.</summary>
+    /// <summary>A payment was recorded: fully paid debts become Settled.</summary>
     public void ApplyPayment(decimal amount)
     {
         Money.EnsurePositive(amount);
@@ -166,40 +153,13 @@ public sealed class Debt
         RefreshStatus();
     }
 
-    public void CancelSettlement(Guid settlementOperationId)
-    {
-        if (Status == DebtStatus.Open && SettlementOperationId == settlementOperationId)
-            SettlementOperationId = null;
-    }
-
-    /// <summary>The settlement that paid the debt was undone: the debt is open again.</summary>
-    public void Reopen(Guid settlementOperationId)
-    {
-        if (SettlementOperationId != settlementOperationId)
-            return;
-
-        Status = DebtStatus.Open;
-        Paid = 0;
-        SettlementOperationId = null;
-        SettledAt = null;
-    }
-
-    /// <summary>A settlement moved to its new version (e.g. a different date).</summary>
-    public void MoveSettlement(Guid from, Guid to)
-    {
-        if (SettlementOperationId == from)
-            SettlementOperationId = to;
-    }
-
     public void Supersede()
     {
         Status = DebtStatus.Superseded;
         Offset = 0;
     }
 
-    public bool IsPaid => Status == DebtStatus.Settled || IsSettling;
-
     /// <summary>Creates the debt a payment leaves when it pays more than what was owed.</summary>
     public static Debt ForExtraPayment(Guid settlementOperationId, Guid payerPersonId, Guid payeePersonId, decimal extra, Currency currency)
-        => Create(settlementOperationId, null, payerPersonId, payeePersonId, extra, currency);
+        => Create(settlementOperationId, payerPersonId, payeePersonId, extra, currency);
 }

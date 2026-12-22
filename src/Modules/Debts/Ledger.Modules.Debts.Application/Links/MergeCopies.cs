@@ -8,9 +8,10 @@ public sealed record MergeCopy(DebtOperation Operation, LedgerLeg Leg);
 
 /// <summary>
 /// What linking a person to a registered user copies into the user's books: for every current operation involving
-/// the person, their positions (what they are owed and owe, per person or per group) against Opening balances.
+/// the person, their positions (what they are owed and owe, per person) against Opening balances.
 /// No money moved in their books when it happened, so a copy is neither income nor expense; settled pairs cancel out.
 /// Each copy is correlated to its operation, so later edits, deletes and restores update the user's books normally.
+/// Expenses of the old groups are left out: what they left is already a debt with a person.
 /// </summary>
 internal static class MergeCopies
 {
@@ -26,7 +27,7 @@ internal static class MergeCopies
     {
         var copies = new List<MergeCopy>();
 
-        foreach (var operation in operations.OrderBy(o => o.OccurredAt).ThenBy(o => o.CreatedAt))
+        foreach (var operation in operations.Where(o => o.GroupId is null).OrderBy(o => o.OccurredAt).ThenBy(o => o.CreatedAt))
         {
             var positions = PositionsOf(operation, debts, payments, personId).Where(p => p.Amount != 0).ToList();
 
@@ -48,9 +49,6 @@ internal static class MergeCopies
         IReadOnlyList<DebtPayment> payments,
         Guid personId)
     {
-        if (operation.GroupId is { } groupId)
-            return GroupPositions(operation, groupId, personId);
-
         var created = CreatedPositions(operation, debts, personId);
 
         if (operation.Kind != OperationKind.Settlement)
@@ -78,27 +76,5 @@ internal static class MergeCopies
                 ? new LedgerPosition(d.DebtorPersonId, PositionSides.Receivable, d.Amount)
                 : new LedgerPosition(d.CreditorPersonId, PositionSides.Payable, -d.Amount))
             .ToList();
-    }
-
-    /// <summary>Inside a group every position is against the group as a whole (see <see cref="LedgerLegs.ForGroupSplit"/>).</summary>
-    private static IReadOnlyList<LedgerPosition> GroupPositions(DebtOperation operation, Guid groupId, Guid personId)
-    {
-        if (operation.Kind == OperationKind.Settlement)
-        {
-            if (operation.FromPersonId == personId)
-                return [new LedgerPosition(groupId, PositionSides.Payable, operation.Total)];
-
-            if (operation.ToPersonId == personId)
-                return [new LedgerPosition(groupId, PositionSides.Receivable, -operation.Total)];
-
-            return [];
-        }
-
-        var net = operation.Payers.Where(p => p.PersonId == personId).Sum(p => p.Amount)
-                  - operation.Shares.Where(s => s.PersonId == personId).Sum(s => s.Amount);
-
-        return net == 0
-            ? []
-            : [new LedgerPosition(groupId, net > 0 ? PositionSides.Receivable : PositionSides.Payable, net)];
     }
 }

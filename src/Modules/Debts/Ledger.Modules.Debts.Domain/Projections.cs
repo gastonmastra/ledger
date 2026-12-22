@@ -49,7 +49,7 @@ public sealed class DebtUser
     public static DebtUser Create(Guid userId, string displayName) => new() { UserId = userId, DisplayName = displayName };
 }
 
-/// <summary>Local copy of a group member.</summary>
+/// <summary>A member of an old group: names and books for its expenses, which stay visible.</summary>
 public sealed class DebtGroupMember
 {
     private DebtGroupMember()
@@ -63,9 +63,6 @@ public sealed class DebtGroupMember
     public Guid PersonId { get; private set; }
     public string DisplayName { get; private set; }
     public Guid? UserId { get; private set; }
-
-    public static DebtGroupMember Create(Guid groupId, string groupName, Guid personId, string displayName, Guid? userId)
-        => new() { GroupId = groupId, GroupName = groupName, PersonId = personId, DisplayName = displayName, UserId = userId };
 }
 
 /// <summary>Local copy of a wallet (to validate currency and ownership).</summary>

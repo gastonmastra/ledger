@@ -13,6 +13,7 @@ public interface IDebtsDbContext
     DbSet<DebtContact> Contacts { get; }
     DbSet<DebtUser> Users { get; }
     DbSet<DebtGroupMember> GroupMembers { get; }
+    DbSet<ClosedGroup> ClosedGroups { get; }
     DbSet<DebtWallet> Wallets { get; }
     DbSet<DebtBooksLock> BooksLocks { get; }
     DbSet<OperationChange> Changes { get; }
