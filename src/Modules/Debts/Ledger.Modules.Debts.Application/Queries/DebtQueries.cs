@@ -31,7 +31,8 @@ public sealed record DebtDto(
     decimal Paid = 0,
     decimal Remaining = 0,
     bool IsPartiallyPaid = false,
-    DateTimeOffset? OccurredAt = null);
+    DateTimeOffset? OccurredAt = null,
+    decimal Offset = 0);
 
 public sealed record CounterpartyDebtsDto(
     Guid PersonId,
@@ -202,9 +203,10 @@ internal sealed class DebtQueryHandlers(
             debt.CreatedAt,
             operations.GetValueOrDefault(debt.OperationId)?.PendingChange ?? false,
             operations.GetValueOrDefault(debt.OperationId)?.Disputed ?? false,
-            debt.Status == DebtStatus.Settled ? debt.Amount : debt.Paid,
+            debt.Paid,
             debt.Status == DebtStatus.Settled ? 0 : debt.Remaining,
             debt.IsPartiallyPaid,
-            operations.GetValueOrDefault(debt.OperationId)?.OccurredAt ?? debt.CreatedAt);
+            operations.GetValueOrDefault(debt.OperationId)?.OccurredAt ?? debt.CreatedAt,
+            debt.Offset);
     }
 }

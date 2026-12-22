@@ -313,7 +313,8 @@ internal sealed class OperationLifecycle(
     IDebtsEventBus eventBus,
     OperationFactory factory,
     GroupBalances groupBalances,
-    PaymentBook payments)
+    PaymentBook payments,
+    OffsetBook offsets)
 {
     /// <summary>
     /// Saves the operation and asks the ledger to record it. When no registered user is affected
@@ -368,7 +369,24 @@ internal sealed class OperationLifecycle(
             }
         }
 
+        await RebalanceAsync([operation.Id], cancellationToken);
         await PublishCompletedAsync(operation, cancellationToken);
+    }
+
+    /// <summary>
+    /// Cancels out again what the people of these operations owe each other, after their debts or payments changed.
+    /// </summary>
+    public async Task RebalanceAsync(IReadOnlyCollection<Guid> operationIds, CancellationToken cancellationToken)
+    {
+        var changed = new List<Debt>();
+
+        foreach (var id in operationIds)
+        {
+            changed.AddRange(await DebtsOfAsync(id, cancellationToken));
+            changed.AddRange(await payments.DebtsPaidByAsync(id, cancellationToken));
+        }
+
+        await offsets.RebalanceAsync(changed, cancellationToken);
     }
 
     public async Task RejectAsync(DebtOperation operation, string reason, CancellationToken cancellationToken)
@@ -380,6 +398,9 @@ internal sealed class OperationLifecycle(
 
         foreach (var debt in await SettledByAsync(operation.Id, cancellationToken))
             debt.CancelSettlement(operation.Id);
+
+        // What a refused payment had reserved is available again.
+        await RebalanceAsync([operation.Id], cancellationToken);
     }
 
     public async Task PublishCompletedAsync(DebtOperation operation, CancellationToken cancellationToken)

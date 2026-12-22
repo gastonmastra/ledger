@@ -26,7 +26,10 @@ public sealed class Debt
     /// <summary>Paid so far by completed payments (outside groups) or the whole amount once settled.</summary>
     public decimal Paid { get; private set; }
 
-    public decimal Remaining => Amount - Paid;
+    /// <summary>Cancelled out with debts in the other direction (<see cref="DebtOffset"/>): no money moved.</summary>
+    public decimal Offset { get; private set; }
+
+    public decimal Remaining => Amount - Paid - Offset;
     public bool IsPartiallyPaid => Status == DebtStatus.Open && Paid > 0;
 
     public Currency Currency { get; private set; }
@@ -115,8 +118,36 @@ public sealed class Debt
             throw new DomainException("payment.too_much", "A payment cannot pay more than what is left of a debt.");
 
         Paid += amount;
+        RefreshStatus();
+    }
 
-        if (Remaining == 0)
+    /// <summary>
+    /// How much of it cancels out with what the creditor owes the debtor. It replaces the previous offset; debts that
+    /// no longer count (replaced, deleted or refused) have none.
+    /// </summary>
+    public void SetOffset(decimal amount)
+    {
+        if (Status is not (DebtStatus.Open or DebtStatus.Settled))
+        {
+            Offset = 0;
+            return;
+        }
+
+        if (amount < 0 || amount > Amount - Paid)
+            throw new DomainException("offset.too_much", "A debt cannot cancel out more than what is left of it.");
+
+        Offset = amount;
+        RefreshStatus();
+    }
+
+    private void RefreshStatus()
+    {
+        if (Remaining > 0)
+        {
+            Status = DebtStatus.Open;
+            SettledAt = null;
+        }
+        else if (Status != DebtStatus.Settled)
         {
             Status = DebtStatus.Settled;
             SettledAt = DateTimeOffset.UtcNow;
@@ -132,8 +163,7 @@ public sealed class Debt
             return;
 
         Paid = Math.Max(0, Paid - amount);
-        Status = DebtStatus.Open;
-        SettledAt = null;
+        RefreshStatus();
     }
 
     public void CancelSettlement(Guid settlementOperationId)
@@ -161,7 +191,11 @@ public sealed class Debt
             SettlementOperationId = to;
     }
 
-    public void Supersede() => Status = DebtStatus.Superseded;
+    public void Supersede()
+    {
+        Status = DebtStatus.Superseded;
+        Offset = 0;
+    }
 
     public bool IsPaid => Status == DebtStatus.Settled || IsSettling;
 

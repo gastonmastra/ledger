@@ -65,14 +65,25 @@ internal sealed class PaymentBook(IDebtsDbContext dbContext)
             .Select(o => new { o.Id, o.OccurredAt, o.Description })
             .ToDictionaryAsync(o => o.Id, cancellationToken);
 
-        var open = debts
+        // Before offsets: they are computed again here, because without the version being replaced (and the debt it
+        // may have created) other debts cancel out.
+        var gross = debts
             .Select(d => new OpenDebt(
                 d.Id,
                 d.CreditorPersonId,
                 d.DebtorPersonId,
-                d.Remaining + freed.GetValueOrDefault(d.Id) - reserved.GetValueOrDefault(d.Id),
+                d.Amount - d.Paid + freed.GetValueOrDefault(d.Id) - reserved.GetValueOrDefault(d.Id),
                 operations.TryGetValue(d.OperationId, out var o) ? o.OccurredAt : d.CreatedAt,
                 d.CreatedAt))
+            .ToList();
+
+        var offsets = DebtNetting.Net(personA, personB, gross)
+            .SelectMany(p => new[] { (Id: p.DebtId, p.Amount), (Id: p.OppositeDebtId, p.Amount) })
+            .GroupBy(x => x.Id)
+            .ToDictionary(g => g.Key, g => g.Sum(x => x.Amount));
+
+        var open = gross
+            .Select(d => d with { Available = d.Available - offsets.GetValueOrDefault(d.DebtId) })
             .Where(d => d.Available > 0)
             .OrderBy(d => d.OccurredAt).ThenBy(d => d.CreatedAt).ThenBy(d => d.DebtId)
             .ToList();
@@ -111,11 +122,21 @@ internal sealed class PaymentBook(IDebtsDbContext dbContext)
             if (!debts.TryGetValue(row.DebtId, out var debt))
                 continue;
 
+            // The payment was built with its own offsets; the caller computes them again once it is applied.
+            debt.SetOffset(0);
+
             if (undo)
                 debt.RemovePayment(row.Amount);
             else
                 debt.ApplyPayment(row.Amount);
         }
+    }
+
+    /// <summary>The debts a payment pays (stored or just added).</summary>
+    public async Task<IReadOnlyList<Debt>> DebtsPaidByAsync(Guid settlementId, CancellationToken cancellationToken)
+    {
+        var ids = (await RowsOfAsync(settlementId, cancellationToken)).Select(r => r.DebtId).Distinct().ToList();
+        return await dbContext.Debts.Where(d => ids.Contains(d.Id)).ToListAsync(cancellationToken);
     }
 
     /// <summary>True when some current or pending payment paid (part of) one of these debts.</summary>

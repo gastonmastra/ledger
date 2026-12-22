@@ -130,6 +130,10 @@ namespace Ledger.Modules.Debts.Infrastructure.Migrations
                     b.Property<Guid?>("GroupId")
                         .HasColumnType("uuid");
 
+                    b.Property<decimal>("Offset")
+                        .HasPrecision(19, 4)
+                        .HasColumnType("numeric(19,4)");
+
                     b.Property<Guid>("OperationId")
                         .HasColumnType("uuid");
 
@@ -253,6 +257,34 @@ namespace Ledger.Modules.Debts.Infrastructure.Migrations
                     b.HasKey("RequestId");
 
                     b.ToTable("known_link_requests", "debts");
+                });
+
+            modelBuilder.Entity("Ledger.Modules.Debts.Domain.DebtOffset", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(19, 4)
+                        .HasColumnType("numeric(19,4)");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("DebtId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("OppositeDebtId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DebtId");
+
+                    b.HasIndex("OppositeDebtId");
+
+                    b.ToTable("debt_offsets", "debts");
                 });
 
             modelBuilder.Entity("Ledger.Modules.Debts.Domain.DebtOperation", b =>

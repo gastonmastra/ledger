@@ -2,6 +2,7 @@ using System.Text.Json;
 using Ledger.BuildingBlocks.Application;
 using Ledger.BuildingBlocks.Application.Exceptions;
 using Ledger.BuildingBlocks.Domain;
+using Ledger.Modules.Debts.Application.Operations;
 using Ledger.Modules.Debts.Contracts;
 using Ledger.Modules.Debts.Domain;
 using Ledger.Modules.Transactions.Contracts;
@@ -36,7 +37,7 @@ public sealed record GetLinkPreviewQuery(Guid UserId, Guid RequestId) : IQuery<L
 /// </summary>
 internal sealed class PersonMergeHandlers(
     IDebtsDbContext dbContext,
-    IDebtsEventBus eventBus)
+    IDebtsEventBus eventBus, OffsetBook offsets)
     : ICommandHandler<RequestPersonMergeCommand>,
       ICommandHandler<ApplyOpeningsResultCommand>,
       ICommandHandler<ProjectLinkRequestCommand>,
@@ -184,6 +185,9 @@ internal sealed class PersonMergeHandlers(
     private async Task ApplyAsync(PersonMerge merge, CancellationToken cancellationToken)
     {
         await dbContext.ReplacePersonAsync(merge.PreviousPersonId, merge.UserId, cancellationToken);
+
+        // The user may already have had debts with the same people: now they cancel out with the merged ones.
+        await offsets.RebalanceAsync(await DebtsOfAsync(merge.UserId, cancellationToken), cancellationToken);
         merge.MarkApplied();
 
         var parties = JsonSerializer.Deserialize<List<DebtParty>>(merge.Parties, Json) ?? [];
