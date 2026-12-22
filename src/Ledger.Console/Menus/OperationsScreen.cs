@@ -4,19 +4,19 @@ using SystemConsole = System.Console;
 namespace Ledger.Console.Menus;
 
 /// <summary>
-/// Loans, existing debts, splits and settlements (of a group, or all of mine): edit, delete,
+/// Loans, existing debts, splits and payments: edit, delete,
 /// restore and history. Nothing is edited in place; linked people involved confirm every change.
 /// </summary>
 public sealed class OperationsScreen(LedgerApiClient api, SplitWizard splitWizard)
 {
-    public async Task RunAsync(Guid? groupId, CancellationToken ct)
+    public async Task RunAsync(CancellationToken ct)
     {
         var page = 1;
         var includeHistory = false;
 
         while (!ct.IsCancellationRequested)
         {
-            var result = await api.OperationsAsync(groupId, includeHistory, page, ct);
+            var result = await api.OperationsAsync(includeHistory, page, ct);
 
             ConsoleUi.Header(
                 $"LOANS, SPLITS AND SETTLEMENTS · page {result.Page}/{Math.Max(1, result.TotalPages)} ({result.TotalCount})" +
@@ -101,6 +101,9 @@ public sealed class OperationsScreen(LedgerApiClient api, SplitWizard splitWizar
 
         if (operation.ExtraAmount > 0)
             SystemConsole.WriteLine($"  {ConsoleUi.Money(operation.ExtraAmount, operation.Currency)} beyond what was owed became a new debt.");
+
+        if (operation.BlockedReason == "operation.group_closed")
+            SystemConsole.WriteLine("It belongs to an old group, whose balance became debts per person: it is kept as history and cannot change.");
 
         if (operation.PendingChange is { } pending)
         {
@@ -196,9 +199,7 @@ public sealed class OperationsScreen(LedgerApiClient api, SplitWizard splitWizar
     {
         decimal? amount = null;
 
-        if (settlement.GroupId is not null)
-            SystemConsole.WriteLine("The amount was the group's suggested payment. To pay a different amount, delete it and pay the new suggestion.");
-        else if (settlement.RecordedByMe)
+        if (settlement.RecordedByMe)
         {
             // A payment: a new amount is applied again from the oldest debt.
             amount = ConsoleUi.ReadDecimalOrKeep($"Amount ({settlement.Currency})", settlement.Total);
@@ -296,28 +297,19 @@ public sealed class OperationsScreen(LedgerApiClient api, SplitWizard splitWizar
         }
     }
 
-    /// <summary>The split's own people, plus my contacts (if I recorded it) or the group's members.</summary>
+    /// <summary>The split's own people, plus my contacts (if I recorded it).</summary>
     private async Task<IReadOnlyList<Person>> SplitPeopleAsync(OperationDetails split, CancellationToken ct)
     {
         var me = await api.MeAsync(ct);
         var people = new Dictionary<Guid, Person>();
 
-        if (split.GroupId is { } groupId)
-        {
-            var group = (await api.GroupsAsync(ct)).Single(g => g.Id == groupId);
-            foreach (var member in group.Members)
-                people[member.PersonId] = new Person(member.PersonId, member.DisplayName, member.IsMe);
-        }
-        else
-        {
-            foreach (var person in split.Payers.Concat(split.Shares))
-                people[person.PersonId] = new Person(person.PersonId, person.Name, person.PersonId == me.PersonId);
+        foreach (var person in split.Payers.Concat(split.Shares))
+            people[person.PersonId] = new Person(person.PersonId, person.Name, person.PersonId == me.PersonId);
 
-            if (split.RecordedByMe)
-            {
-                foreach (var contact in await api.ContactsAsync(ct))
-                    people.TryAdd(contact.PersonId, new Person(contact.PersonId, contact.Name, false));
-            }
+        if (split.RecordedByMe)
+        {
+            foreach (var contact in await api.ContactsAsync(ct))
+                people.TryAdd(contact.PersonId, new Person(contact.PersonId, contact.Name, false));
         }
 
         people[me.PersonId] = new Person(me.PersonId, me.DisplayName, true);

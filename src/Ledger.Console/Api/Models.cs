@@ -24,10 +24,6 @@ public sealed record LinkPreviewBalance(Guid CounterpartyId, string Name, string
 
 public sealed record LinkPreview(Guid RequestId, int Operations, IReadOnlyList<LinkPreviewBalance> Balances);
 
-public sealed record GroupMember(Guid PersonId, string DisplayName, Guid? UserId, bool IsMe, bool HasActivity);
-
-public sealed record Group(Guid Id, string Name, Guid CreatedBy, DateTimeOffset CreatedAt, IReadOnlyList<GroupMember> Members);
-
 public sealed record Posting(
     Guid AccountId, string AccountName, string AccountPurpose, Guid? WalletId,
     decimal Amount, string Currency, Guid? CounterpartyId, string? CounterpartyName, Guid? CategoryId = null);
@@ -35,7 +31,15 @@ public sealed record Posting(
 /// <param name="Status">Current, Changed, Deleted or Reversal.</param>
 public sealed record Transaction(
     Guid Id, Guid EntryId, int Revision, DateTimeOffset OccurredAt, string? Description, string Kind, string Status,
-    Guid? CorrelationId, string? ChangeReason, bool Editable, bool Deletable, IReadOnlyList<Posting> Postings);
+    Guid? CorrelationId, string? ChangeReason, bool Editable, bool Deletable, IReadOnlyList<Posting> Postings,
+    IReadOnlyList<TagName> Tags, bool Taggable);
+
+public sealed record TagName(Guid Id, string Name);
+
+public sealed record TagTotal(string Currency, decimal Income, decimal Expenses);
+
+/// <summary>A private tag of mine with how many movements have it and what they add up to.</summary>
+public sealed record Tag(Guid Id, string Name, int Count, IReadOnlyList<TagTotal> Totals);
 
 public sealed record TransactionHistoryItem(
     Guid Id, int Revision, string Kind, string Status, DateTimeOffset OccurredAt, DateTimeOffset RecordedAt,
@@ -66,10 +70,10 @@ public sealed record PendingAssignment(
 public sealed record Operation(Guid Id, string Kind, string Status, string? RejectionReason, DateTimeOffset CreatedAt, DateTimeOffset? CompletedAt);
 
 public sealed record Debt(
-    Guid Id, Guid OperationId, Guid? GroupId, string? GroupName, Guid CounterpartyPersonId, string CounterpartyName,
+    Guid Id, Guid OperationId, Guid CounterpartyPersonId, string CounterpartyName,
     string Direction, decimal Amount, string Currency, string Status, bool IsSettling, string? Description, DateTimeOffset CreatedAt,
     bool PendingChange = false, bool Disputed = false, decimal Paid = 0, decimal Remaining = 0, bool IsPartiallyPaid = false,
-    DateTimeOffset? OccurredAt = null);
+    DateTimeOffset? OccurredAt = null, decimal Offset = 0);
 
 /// <summary>A payment that paid (part of) a debt.</summary>
 public sealed record DebtPayment(Guid SettlementOperationId, Guid EntryId, string Status, DateTimeOffset OccurredAt, string? Description, decimal Amount);
@@ -90,14 +94,6 @@ public sealed record ContactDebts(Guid PersonId, string Name, string Currency, d
 
 public sealed record MyDebts(IReadOnlyList<Debt> Debts, IReadOnlyList<ContactDebts> ByContact);
 
-public sealed record MemberBalance(Guid PersonId, string Name, string Currency, decimal Balance);
-
-public sealed record SuggestedPayment(Guid FromPersonId, string FromName, Guid ToPersonId, string ToName, decimal Amount, string Currency);
-
-public sealed record GroupBalances(
-    Guid GroupId, string GroupName, IReadOnlyList<MemberBalance> Balances,
-    IReadOnlyList<SuggestedPayment> SuggestedPayments, IReadOnlyList<Debt> Debts);
-
 public sealed record OpeningBalance(decimal Amount, DateTimeOffset? OccurredAt);
 
 public sealed record ReportBucket(DateTimeOffset Start, decimal Income, decimal Expenses, decimal NetWorth);
@@ -117,7 +113,7 @@ public sealed record SplitParticipant(Guid PersonId, decimal? Value = null);
 
 public sealed record TransactionFilter(
     int Page = 1, Guid? WalletId = null, DateTimeOffset? From = null, DateTimeOffset? To = null,
-    Guid? ContactId = null, Guid? CategoryId = null, bool IncludeHistory = false);
+    Guid? ContactId = null, Guid? CategoryId = null, Guid? TagId = null, bool IncludeHistory = false);
 
 public sealed record PersonAmount(Guid PersonId, string Name, decimal Amount, Guid? WalletId = null);
 

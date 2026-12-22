@@ -40,7 +40,7 @@ public sealed class ContactsMenu(LedgerApiClient api) : Menu
     {
         var candidates = (await api.ContactsAsync(ct)).Where(c => !c.IsLinked && c.PendingLinkRequestId is null).ToList();
 
-        if (ConsoleUi.Choose("Contact", candidates, c => c.IsInUse ? $"{c.Name} (has debts or groups: they must accept)" : c.Name) is not { } contact)
+        if (ConsoleUi.Choose("Contact", candidates, c => c.IsInUse ? $"{c.Name} (has debts: they must accept)" : c.Name) is not { } contact)
         {
             ConsoleUi.Pause();
             return;

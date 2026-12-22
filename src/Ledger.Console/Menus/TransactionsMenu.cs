@@ -14,6 +14,7 @@ public sealed class TransactionsMenu(LedgerApiClient api) : Menu
         ("Record expense", ExpenseAsync),
         ("Transfer between my wallets", TransferAsync),
         ("Edit a transaction", EditAsync),
+        ("Tags of a transaction", TagsAsync),
         ("Delete a transaction", DeleteAsync),
         ("Restore a deleted transaction", RestoreAsync),
         ("History of a transaction", HistoryAsync)
@@ -41,7 +42,8 @@ public sealed class TransactionsMenu(LedgerApiClient api) : Menu
                     : $" [{transaction.Status}]";
 
                 SystemConsole.WriteLine(
-                    $"{transaction.OccurredAt.ToLocalTime():yyyy-MM-dd HH:mm}  {transaction.Kind,-15} {transaction.Description}{status}");
+                    $"{transaction.OccurredAt.ToLocalTime():yyyy-MM-dd HH:mm}  {transaction.Kind,-15} {transaction.Description}{status}" +
+                    string.Concat(transaction.Tags.Select(t => $" #{t.Name}")));
 
                 if (transaction.Status == "Reversal" && transaction.ChangeReason is { } reason)
                     SystemConsole.WriteLine($"      why: {reason}");
@@ -82,6 +84,9 @@ public sealed class TransactionsMenu(LedgerApiClient api) : Menu
         if (ConsoleUi.Confirm("By contact?"))
             filter = filter with { ContactId = ConsoleUi.Choose("Contact", await api.ContactsAsync(ct), c => c.Name)?.Id };
 
+        if (ConsoleUi.Confirm("By tag?"))
+            filter = filter with { TagId = ConsoleUi.Choose("Tag", await api.TagsAsync(ct), t => t.Name)?.Id };
+
         if (ConsoleUi.Confirm("By date range?"))
         {
             filter = filter with
@@ -104,7 +109,9 @@ public sealed class TransactionsMenu(LedgerApiClient api) : Menu
         var description = ConsoleUi.ReadText("Description (optional): ", optional: true);
         var when = ConsoleUi.ReadWhen();
 
-        await api.RecordIncomeAsync(wallet.Id, amount, category?.Id, description, when, ct);
+        var tags = await TagsMenu.ChooseAsync(api, [], ct);
+
+        await api.RecordIncomeAsync(wallet.Id, amount, category?.Id, description, when, tags, ct);
         ConsoleUi.Success("Income recorded.");
     }
 
@@ -118,7 +125,9 @@ public sealed class TransactionsMenu(LedgerApiClient api) : Menu
         var description = ConsoleUi.ReadText("Description (optional): ", optional: true);
         var when = ConsoleUi.ReadWhen();
 
-        await api.RecordExpenseAsync(wallet.Id, amount, category?.Id, description, when, ct);
+        var tags = await TagsMenu.ChooseAsync(api, [], ct);
+
+        await api.RecordExpenseAsync(wallet.Id, amount, category?.Id, description, when, tags, ct);
         ConsoleUi.Success("Expense recorded.");
     }
 
@@ -209,6 +218,24 @@ public sealed class TransactionsMenu(LedgerApiClient api) : Menu
         }
 
         ConsoleUi.Success("Corrected. The previous version is kept in the history.");
+    }
+
+    /// <summary>Tags are not part of the books: changing them records no new version.</summary>
+    private async Task TagsAsync(CancellationToken ct)
+    {
+        if (await ChooseTransactionAsync("Income, expense or split", t => t.Taggable && t.Status == "Current", false, ct) is not { } transaction)
+            return;
+
+        if ((await api.TagsAsync(ct)).Count == 0)
+        {
+            ConsoleUi.Error("You have no tags yet: create one in Tags first.");
+            ConsoleUi.Pause();
+            return;
+        }
+
+        var tags = await TagsMenu.ChooseAsync(api, transaction.Tags.Select(t => t.Id), ct);
+        await api.SetTransactionTagsAsync(transaction.Id, tags, ct);
+        ConsoleUi.Success("Tags saved.");
     }
 
     private async Task DeleteAsync(CancellationToken ct)

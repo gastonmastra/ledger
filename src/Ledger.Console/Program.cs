@@ -32,7 +32,7 @@ builder.Services
     .AddTransient<TransactionsMenu>()
     .AddTransient<CategoriesMenu>()
     .AddTransient<ContactsMenu>()
-    .AddTransient<GroupsMenu>()
+    .AddTransient<TagsMenu>()
     .AddTransient<DebtsMenu>()
     .AddTransient<InvestmentsMenu>()
     .AddTransient<PendingMenu>()

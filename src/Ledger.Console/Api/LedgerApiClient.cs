@@ -111,6 +111,7 @@ public sealed class LedgerApiClient(HttpClient http)
         if (filter.WalletId is { } walletId) query.Add($"walletId={walletId}");
         if (filter.CategoryId is { } categoryId) query.Add($"categoryId={categoryId}");
         if (filter.ContactId is { } contactId) query.Add($"contactId={contactId}");
+        if (filter.TagId is { } tagId) query.Add($"tagId={tagId}");
         if (filter.From is { } from) query.Add($"from={Uri.EscapeDataString(from.ToString("O"))}");
         if (filter.To is { } to) query.Add($"to={Uri.EscapeDataString(to.ToString("O"))}");
         if (filter.IncludeHistory) query.Add("includeHistory=true");
@@ -119,14 +120,16 @@ public sealed class LedgerApiClient(HttpClient http)
     }
 
     public Task RecordIncomeAsync(
-        Guid walletId, decimal amount, Guid? categoryId, string? description, DateTimeOffset? occurredAt, CancellationToken ct)
+        Guid walletId, decimal amount, Guid? categoryId, string? description, DateTimeOffset? occurredAt,
+        IReadOnlyList<Guid> tagIds, CancellationToken ct)
         => SendAsync<object>(HttpMethod.Post, "api/transactions/income",
-            new { walletId, amount, categoryId, description, occurredAt }, ct);
+            new { walletId, amount, categoryId, description, occurredAt, tagIds }, ct);
 
     public Task RecordExpenseAsync(
-        Guid walletId, decimal amount, Guid? categoryId, string? description, DateTimeOffset? occurredAt, CancellationToken ct)
+        Guid walletId, decimal amount, Guid? categoryId, string? description, DateTimeOffset? occurredAt,
+        IReadOnlyList<Guid> tagIds, CancellationToken ct)
         => SendAsync<object>(HttpMethod.Post, "api/transactions/expense",
-            new { walletId, amount, categoryId, description, occurredAt }, ct);
+            new { walletId, amount, categoryId, description, occurredAt, tagIds }, ct);
 
     public Task TransferAsync(
         Guid fromWalletId, Guid toWalletId, decimal amount, decimal? receivedAmount, string? description,
@@ -204,20 +207,21 @@ public sealed class LedgerApiClient(HttpClient http)
         return request;
     }
 
-    // Groups
-    public Task<List<Group>> GroupsAsync(CancellationToken ct) => GetAsync<List<Group>>("api/groups", ct);
+    // Tags
+    public Task<List<Tag>> TagsAsync(CancellationToken ct) => GetAsync<List<Tag>>("api/tags", ct);
 
-    public Task<Group> CreateGroupAsync(string name, IReadOnlyList<Guid> contactIds, CancellationToken ct)
-        => SendAsync<Group>(HttpMethod.Post, "api/groups", new { name, contactIds }, ct);
+    public Task CreateTagAsync(string name, CancellationToken ct)
+        => SendAsync<object>(HttpMethod.Post, "api/tags", new { name }, ct);
 
-    public Task<Group> AddGroupMemberAsync(Guid groupId, Guid contactId, CancellationToken ct)
-        => SendAsync<Group>(HttpMethod.Post, $"api/groups/{groupId}/members", new { contactId }, ct);
+    public Task RenameTagAsync(Guid id, string name, CancellationToken ct)
+        => SendAsync<object>(HttpMethod.Put, $"api/tags/{id}", new { name }, ct);
 
-    public Task RemoveGroupMemberAsync(Guid groupId, Guid personId, CancellationToken ct)
-        => SendAsync<object>(HttpMethod.Delete, $"api/groups/{groupId}/members/{personId}", null, ct);
+    public Task DeleteTagAsync(Guid id, CancellationToken ct)
+        => SendAsync<object>(HttpMethod.Delete, $"api/tags/{id}", null, ct);
 
-    public Task<GroupBalances> GroupBalancesAsync(Guid groupId, CancellationToken ct)
-        => GetAsync<GroupBalances>($"api/groups/{groupId}/balances", ct);
+    /// <summary>Replaces the tags of an income, an expense or my part of a split.</summary>
+    public Task SetTransactionTagsAsync(Guid transactionId, IReadOnlyList<Guid> tagIds, CancellationToken ct)
+        => SendAsync<object>(HttpMethod.Put, $"api/transactions/{transactionId}/tags", new { tagIds }, ct);
 
     // Debts
     public Task<MyDebts> DebtsAsync(bool includeSettled, CancellationToken ct)
@@ -235,17 +239,13 @@ public sealed class LedgerApiClient(HttpClient http)
             new { contactId, direction, amount, currency, description, occurredAt }, ct);
 
     public Task<Operation> SplitAsync(
-        Guid? groupId, decimal total, string currency, string method, IReadOnlyList<SplitPayer> payers,
+        decimal total, string currency, string method, IReadOnlyList<SplitPayer> payers,
         IReadOnlyList<SplitParticipant> participants, Guid? categoryId, string? description, DateTimeOffset? occurredAt,
-        CancellationToken ct)
+        IReadOnlyList<Guid> tagIds, CancellationToken ct)
         => SendAsync<Operation>(HttpMethod.Post, "api/debts/splits",
-            new { groupId, total, currency, method, payers, participants, categoryId, description, occurredAt }, ct);
+            new { total, currency, method, payers, participants, categoryId, description, occurredAt, tagIds }, ct);
 
-    /// <summary>Pays one of a group's suggested payments.</summary>
-    public Task<Operation> SettleAsync(object request, CancellationToken ct)
-        => SendAsync<Operation>(HttpMethod.Post, "api/debts/settlements", request, ct);
-
-    /// <summary>Money paid between me and a contact (outside groups): it pays our debts oldest first.</summary>
+    /// <summary>Money paid between me and a contact: it pays our debts oldest first.</summary>
     public Task<Operation> RecordPaymentAsync(
         Guid contactId, string currency, string direction, decimal amount, Guid walletId, string? description,
         DateTimeOffset? occurredAt, CancellationToken ct)
@@ -262,10 +262,9 @@ public sealed class LedgerApiClient(HttpClient http)
     public Task<Operation> OperationAsync(Guid id, CancellationToken ct)
         => GetAsync<Operation>($"api/debts/operations/{id}", ct);
 
-    public Task<PagedList<OperationDetails>> OperationsAsync(Guid? groupId, bool includeHistory, int page, CancellationToken ct)
+    public Task<PagedList<OperationDetails>> OperationsAsync(bool includeHistory, int page, CancellationToken ct)
     {
         var query = $"page={page}&pageSize=10&includeHistory={includeHistory}";
-        if (groupId is { } id) query += $"&groupId={id}";
 
         return GetAsync<PagedList<OperationDetails>>($"api/debts/operations?{query}", ct);
     }
