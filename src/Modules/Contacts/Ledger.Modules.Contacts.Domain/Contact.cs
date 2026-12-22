@@ -6,7 +6,7 @@ public enum ContactOrigin
 {
     /// <summary>Created by the owner.</summary>
     Manual,
-    /// <summary>Created automatically because somebody else recorded a debt or group with the owner.</summary>
+    /// <summary>Created automatically because somebody else recorded a debt with the owner.</summary>
     Mirrored
 }
 
@@ -35,7 +35,7 @@ public sealed class Contact
     public ContactOrigin Origin { get; private set; }
 
     /// <summary>
-    /// The contact takes part in a debt, split or group: linking it to a user needs that user's approval
+    /// The contact takes part in a debt or split: linking it to a user needs that user's approval
     /// (a <see cref="ContactLinkRequest"/>), because the shared history is copied into their books.
     /// </summary>
     public bool IsInUse { get; private set; }
@@ -94,7 +94,7 @@ public sealed class Contact
         if (IsInUse)
             throw new DomainException(
                 "contact.in_use",
-                "The contact already takes part in debts or groups: the user has to accept the link.");
+                "The contact already takes part in debts: the user has to accept the link.");
 
         LinkedUserId = userId;
         PersonId = userId;

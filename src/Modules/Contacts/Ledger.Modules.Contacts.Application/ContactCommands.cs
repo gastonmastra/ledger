@@ -25,7 +25,7 @@ public sealed record CreateContactCommand(Guid OwnerId, string Name, string? Ema
 
 /// <summary>
 /// Links a contact to the registered user with that email. A contact that is not used yet is linked right away;
-/// one that takes part in debts or groups sends a link request the user has to accept.
+/// one that takes part in debts sends a link request the user has to accept.
 /// </summary>
 public sealed record LinkContactCommand(Guid OwnerId, Guid ContactId, string Email) : ICommand<ContactDto>;
 

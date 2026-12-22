@@ -22,7 +22,7 @@ public sealed record ContactLinked(
     Guid? MergedIntoContactId = null);
 
 /// <summary>
-/// The owner asked to link a contact that already takes part in debts or groups to a registered user.
+/// The owner asked to link a contact that already takes part in debts to a registered user.
 /// Nothing changes until that user accepts.
 /// </summary>
 public sealed record ContactLinkRequested(
