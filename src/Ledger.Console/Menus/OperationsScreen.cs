@@ -64,13 +64,13 @@ public sealed class OperationsScreen(LedgerApiClient api, SplitWizard splitWizar
         if (o.Status is not ("Completed" or "Pending")) flags.Add(o.Status == "Superseded" ? "changed" : o.Status.ToLowerInvariant());
         if (o.PendingChange is { } change) flags.Add(change.WaitingForMe ? "change waiting for you" : "change pending");
         if (o.IsDisputed) flags.Add("disputed");
-        if (o.BlockedReason == "debt.settled") flags.Add("has payments");
+        if (o.BlockedReason == "debt.settled") flags.Add("paid or cancelled");
 
         var who = o.Kind == "Split"
             ? $"paid by {string.Join(", ", o.Payers.Select(p => p.Name))}, {o.Shares.Count} people"
-            : $"{o.FromName} → {o.ToName}";
+            : o.Kind == "DebtCancellation" ? $"debt of {o.FromName} to {o.ToName}" : $"{o.FromName} → {o.ToName}";
 
-        return $"{o.OccurredAt.ToLocalTime():yyyy-MM-dd HH:mm} {o.Kind,-11} {ConsoleUi.Money(o.Total, o.Currency),12}  " +
+        return $"{o.OccurredAt.ToLocalTime():yyyy-MM-dd HH:mm} {o.Kind,-16} {ConsoleUi.Money(o.Total, o.Currency),12}  " +
                $"{o.Description ?? who}" + (o.Description is null ? "" : $" ({who})") +
                (o.GroupName is null ? "" : $" [{o.GroupName}]") +
                (flags.Count == 0 ? "" : $" · {string.Join(", ", flags)}");
@@ -85,7 +85,7 @@ public sealed class OperationsScreen(LedgerApiClient api, SplitWizard splitWizar
         if (operation.CanRestore) actions.Add(new("Restore", () => RestoreAsync(operation, ct)));
 
         if (operation.BlockedReason == "debt.settled" && operation.SettlementOperationIds.Count > 0)
-            actions.Add(new("Undo the payment (to change it)", async () =>
+            actions.Add(new("Undo the payment or cancellation (to change it)", async () =>
                 await DeleteAsync(await api.OperationDetailsAsync(operation.SettlementOperationIds[0], ct), ct)));
 
         actions.Add(new("History", () => HistoryAsync(operation.Id, ct)));
@@ -94,7 +94,7 @@ public sealed class OperationsScreen(LedgerApiClient api, SplitWizard splitWizar
 
         if (operation.Allocations is { Count: > 0 } allocations)
         {
-            SystemConsole.WriteLine("It paid:");
+            SystemConsole.WriteLine(operation.Kind == "DebtCancellation" ? "It cancelled:" : "It paid:");
             foreach (var a in allocations)
                 SystemConsole.WriteLine($"  {ConsoleUi.Money(a.Amount, operation.Currency)} of {a.Description ?? "a debt"} ({ConsoleUi.Money(a.DebtAmount, operation.Currency)}, {a.OccurredAt.ToLocalTime():yyyy-MM-dd})");
         }
@@ -122,6 +122,7 @@ public sealed class OperationsScreen(LedgerApiClient api, SplitWizard splitWizar
             "Loan" => await EditLoanAsync(operation, ct),
             "InitialDebt" => await EditInitialDebtAsync(operation, ct),
             "Settlement" => await EditSettlementAsync(operation, ct),
+            "DebtCancellation" => await EditCancellationAsync(operation, ct),
             "Split" => await splitWizard.ReviseAsync(operation, await SplitPeopleAsync(operation, ct), ct),
             _ => null
         };
@@ -227,10 +228,32 @@ public sealed class OperationsScreen(LedgerApiClient api, SplitWizard splitWizar
         }, ct);
     }
 
+    /// <summary>The amount is what was left of the debt: to change it, delete the cancellation.</summary>
+    private async Task<ChangeResult?> EditCancellationAsync(OperationDetails cancellation, CancellationToken ct)
+    {
+        var categoryId = cancellation.CategoryId;
+
+        if (cancellation.RecordedByMe && ConsoleUi.Confirm("Change the category?"))
+        {
+            // From the debtor to the creditor: it is my expense when the other person owed me.
+            var type = cancellation.FromPersonId == cancellation.CounterpartyPersonId ? "Expense" : "Income";
+            var categories = (await api.CategoriesAsync(ct)).Where(c => c.Type == type).ToList();
+            categoryId = ConsoleUi.Choose("Category (0 = uncategorized)", categories, c => c.Name, allowNone: true)?.Id;
+        }
+
+        return await api.ReviseOperationAsync(cancellation.Id, new
+        {
+            description = ConsoleUi.ReadTextOrKeep("Description", cancellation.Description),
+            occurredAt = ReadWhen(cancellation),
+            categoryId = cancellation.RecordedByMe ? categoryId : null,
+            reason = ConsoleUi.ReadReason()
+        }, ct);
+    }
+
     private async Task DeleteAsync(OperationDetails operation, CancellationToken ct)
     {
-        SystemConsole.WriteLine(operation.Kind == "Settlement"
-            ? "What it paid will be owed again. It stays in the history."
+        SystemConsole.WriteLine(operation.Kind is "Settlement" or "DebtCancellation"
+            ? "What it paid or cancelled will be owed again. It stays in the history."
             : "It stays in the history and can be restored. Linked people involved have to confirm it.");
 
         if (!ConsoleUi.Confirm($"Delete this {operation.Kind}?"))

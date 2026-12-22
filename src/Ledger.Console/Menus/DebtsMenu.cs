@@ -15,8 +15,9 @@ public sealed class DebtsMenu(LedgerApiClient api, SplitWizard splitWizard, Oper
         ("A friend paid for me", FriendPaidAsync),
         ("Add an existing debt", InitialDebtAsync),
         ("Record a payment (pays the oldest debts first)", RecordPaymentAsync),
+        ("Cancel a debt that will not be paid (no wallet changes)", CancelDebtAsync),
         ("Payments of a debt", DebtPaymentsAsync),
-        ("Paid debts (history)", PaidDebtsAsync),
+        ("Paid and cancelled debts (history)", PaidDebtsAsync),
         ("Loans, splits and payments (edit, delete, restore, history)", ct => operations.RunAsync(ct))
     ];
 
@@ -46,6 +47,7 @@ public sealed class DebtsMenu(LedgerApiClient api, SplitWizard splitWizard, Oper
             ("For", d => d.Description),
             ("Status", d => (d.IsSettling ? "Settling" : d.IsPartiallyPaid ? "Partially paid" : d.Status)
                             + (d.Offset > 0 ? $" · {ConsoleUi.Money(d.Offset, d.Currency)} cancelled out" : "")
+                            + (d.Cancelled > 0 ? $" · {ConsoleUi.Money(d.Cancelled, d.Currency)} cancelled" : "")
                             + (d.PendingChange ? " · change pending" : "")
                             + (d.Disputed ? " · disputed" : "")));
 
@@ -205,9 +207,41 @@ public sealed class DebtsMenu(LedgerApiClient api, SplitWizard splitWizard, Oper
         SystemConsole.WriteLine($"Balance afterwards: {ConsoleUi.Money(preview.BalanceAfter, currency)} (positive: they owe you).\n");
     }
 
+    private async Task CancelDebtAsync(CancellationToken ct)
+    {
+        var debts = (await api.DebtsAsync(includeSettled: false, ct)).Debts.Where(d => d.CanCancel).ToList();
+
+        if (ConsoleUi.Choose("Debt", debts,
+                d => $"{(d.Direction == "OwedToMe" ? $"{d.CounterpartyName} owes me" : $"I owe {d.CounterpartyName}")} {ConsoleUi.Money(d.Remaining, d.Currency)} · {d.Description}")
+            is not { } debt)
+        {
+            ConsoleUi.Pause();
+            return;
+        }
+
+        var type = debt.Direction == "OwedToMe" ? "Expense" : "Income";
+        SystemConsole.WriteLine(
+            $"Nobody pays the {ConsoleUi.Money(debt.Remaining, debt.Currency)} and your wallets do not change. It counts as {(type == "Expense" ? "an expense" : "income")}.");
+
+        var categories = (await api.CategoriesAsync(ct)).Where(c => c.Type == type).ToList();
+        var category = categories.Count == 0 ? null : ConsoleUi.Choose("Category (0 = uncategorized)", categories, c => c.Name, allowNone: true);
+        var description = ConsoleUi.ReadText("Description (optional): ", optional: true);
+        var when = ConsoleUi.ReadWhen();
+
+        if (!ConsoleUi.Confirm("Cancel the debt?"))
+        {
+            ConsoleUi.Pause();
+            return;
+        }
+
+        var operation = await api.CancelDebtAsync(debt.Id, category?.Id, description.Length == 0 ? null : description, when, ct);
+
+        ShowOperation(await api.WaitForOperationAsync(operation, ct), "Debt cancelled.");
+    }
+
     private async Task DebtPaymentsAsync(CancellationToken ct)
     {
-        var debts = (await api.DebtsAsync(includeSettled: true, ct)).Debts.Where(d => d.Paid > 0).ToList();
+        var debts = (await api.DebtsAsync(includeSettled: true, ct)).Debts.Where(d => d.Paid > 0 || d.Cancelled > 0).ToList();
 
         if (ConsoleUi.Choose("Debt", debts,
                 d => $"{(d.Direction == "OwedToMe" ? $"{d.CounterpartyName} owes me" : $"I owe {d.CounterpartyName}")} · {d.Description} · {ConsoleUi.Money(d.Paid, d.Currency)} paid of {ConsoleUi.Money(d.Amount, d.Currency)}")
@@ -220,7 +254,8 @@ public sealed class DebtsMenu(LedgerApiClient api, SplitWizard splitWizard, Oper
         ConsoleUi.Table(await api.DebtPaymentsAsync(debt.Id, ct),
             ("Date", p => p.OccurredAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm")),
             ("Payment", p => p.Description),
-            ("Paid", p => ConsoleUi.Money(p.Amount, debt.Currency)),
+            ("Kind", p => p.Kind == "DebtCancellation" ? "cancelled" : "paid"),
+            ("Amount", p => ConsoleUi.Money(p.Amount, debt.Currency)),
             ("Status", p => p.Status == "Pending" ? "being recorded" : ""));
         SystemConsole.WriteLine($"Left: {ConsoleUi.Money(debt.Remaining, debt.Currency)}");
         ConsoleUi.Pause();
