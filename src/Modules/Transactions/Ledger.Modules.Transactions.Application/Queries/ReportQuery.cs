@@ -8,8 +8,8 @@ namespace Ledger.Modules.Transactions.Application.Queries;
 
 /// <param name="NetWorth">Wallets + owed to me − I owe + pending, at the end of the bucket.</param>
 /// <param name="Wallets">Its parts, also at the end of the bucket: money in wallets plus pending settlements…</param>
-/// <param name="OwedToMe">…what people and groups owe me…</param>
-/// <param name="IOwe">…and what I owe them (positive). NetWorth = Wallets + OwedToMe − IOwe.</param>
+/// <param name="OwedToMe">…what people owe me, netted per person…</param>
+/// <param name="IOwe">…and what I owe them (positive), netted per person. NetWorth = Wallets + OwedToMe − IOwe.</param>
 public sealed record ReportBucketDto(
     DateTimeOffset Start,
     decimal Income,
@@ -97,6 +97,7 @@ internal sealed class GetReportHandler(ITransactionsDbContext dbContext) : IQuer
                 {
                     p.AccountId,
                     p.Amount,
+                    p.CounterpartyId,
                     t.OccurredAt,
                     // Changed or deleted versions and their reversals cancel out: they never count as income or spending.
                     Current = t.ReversedById == null
@@ -104,6 +105,14 @@ internal sealed class GetReportHandler(ITransactionsDbContext dbContext) : IQuer
                               && t.Kind != TransactionKind.OpeningBalanceReversal
                 })
             .ToListAsync(cancellationToken);
+
+        // A person merged into a registered user: their older postings count for the user.
+        var aliases = await dbContext.Counterparties.AsNoTracking()
+            .Where(c => c.OwnerId == query.UserId && c.MergedIntoPersonId != null)
+            .ToDictionaryAsync(c => c.PersonId, c => c.MergedIntoPersonId!.Value, cancellationToken);
+
+        // What each person owes me (+) or I owe them (−) so far: only the net counts.
+        var perPerson = new Dictionary<Guid, decimal>();
 
         var granularity = ReportBuckets.GranularityFor(query.From, query.To);
         var bucketStarts = ReportBuckets.Starts(query.From, query.To, granularity, zone);
@@ -130,11 +139,13 @@ internal sealed class GetReportHandler(ITransactionsDbContext dbContext) : IQuer
                     case LedgerAccountPurpose.Wallet or LedgerAccountPurpose.PendingSettlements:
                         wallets += row.Amount;
                         break;
-                    case LedgerAccountPurpose.Receivables:
-                        owedToMe += row.Amount;
-                        break;
-                    case LedgerAccountPurpose.Payables:
-                        iOwe -= row.Amount; // liabilities are negative in the ledger
+                    case LedgerAccountPurpose.Receivables or LedgerAccountPurpose.Payables:
+                        var person = SummaryQueryHandler.Resolve(row.CounterpartyId, aliases) ?? Guid.Empty;
+                        var before = perPerson.GetValueOrDefault(person);
+                        var after = before + row.Amount; // liabilities are negative in the ledger
+                        perPerson[person] = after;
+                        owedToMe += Math.Max(after, 0) - Math.Max(before, 0);
+                        iOwe += Math.Max(-after, 0) - Math.Max(-before, 0);
                         break;
                 }
 
