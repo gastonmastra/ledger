@@ -25,6 +25,7 @@ It is a **.NET 10 modular monolith**: one deployable application made of indepen
 | Tags | Private labels (e.g. a trip) for income, expenses and your part of a split, with what each one adds up to. |
 | Installable app | The web app is a **PWA**: install it on the phone or desktop, it updates itself after deploys (with a prompt), opens offline with a notice, can **remember you on the device**, and supports **passkeys (Face ID)**. Rows open a detail pop-up and group their actions in a ⋯ menu; transaction filters live in a side panel. |
 | Payments | Record that someone paid you (or you paid them) **any amount**: it pays your debts with them from the **oldest**, partially paying the next one; what you owe each other cancels out first, and paying more than what is owed becomes a debt the other way. Payments can be edited (re-applied) and deleted. Groups pay their suggested payments. |
+| Cancelled debts | **Cancel** what is left of a debt you will not charge: no wallet changes, and it counts as an expense for whoever was owed and as income for whoever owed. Deleting the cancellation brings the debt back |
 | Linked contacts | A contact with a registered user's email is linked. Debts are then mirrored into that user's books automatically, with contacts created for them. Money they paid or received waits in *Pending wallet assignments* until they choose the wallet. A contact that already has debts or groups can be linked too: the user accepts a **link request** (with a preview) and the shared history is copied into their books. |
 | Summary | Per currency: wallets, owed to me, I owe, pending and **net**, with a breakdown per wallet and per person; plus the investments' market value and the **total**. |
 | History | Transactions newest first, paginated, filterable by wallet, category, contact and date range. |
@@ -153,10 +154,11 @@ All endpoints need a Keycloak access token. Explore them with Scalar at `/scalar
 | GET/POST/DELETE | `/api/contacts/link-requests`, `/{id}/accept`, `/{id}/reject`, `DELETE /{id}`; GET `/api/debts/link-requests/{id}/preview` | Link requests and their preview |
 | GET/POST/PUT/DELETE | `/api/tags`, `/{id}` | My private tags with their totals |
 | PUT | `/api/transactions/{id}/tags` | Replace the tags of an income, expense or split (`tagIds`) |
-| GET | `/api/debts?includeSettled` | My debts (amount, paid, offset, remaining) and what is left per contact |
+| GET | `/api/debts?includeSettled` | My debts (amount, paid, offset, cancelled, remaining) and what is left per contact |
 | POST | `/api/debts/loans`, `/api/debts/splits`, `/api/debts/initial`, `/api/debts/payments` | Asynchronous: `202` plus an operation |
 | POST | `/api/debts/payments/preview` | What a payment (or an edit of one) would pay: debts paid, what is left, extra, balance after |
-| GET | `/api/debts/{id}/payments` | The payments that paid (part of) a debt |
+| GET | `/api/debts/{id}/payments` | The payments that paid (part of) a debt, and its cancellation |
+| POST | `/api/debts/{id}/cancel` | Cancel what is left of a debt without touching a wallet (asynchronous) |
 | GET | `/api/debts/operations/{id}` | An operation: `Pending`, `Completed`, `Rejected` (with the reason), `Superseded` or `Deleted` |
 | PUT/DELETE | `/api/transactions/{id}`, POST `/api/transactions/{id}/restore` | Correct, delete or restore a transaction (with a `reason`) |
 | GET | `/api/transactions/{id}/history`, `/api/transactions/activity` | Versions of a transaction; my recent changes |

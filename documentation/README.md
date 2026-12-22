@@ -28,6 +28,7 @@ For a quick start see the [root README](../README.md). For database migrations s
 20. [Partial payments](#20-partial-payments)
 21. [Web app: grouped actions, detail pop-ups and installable app](#21-web-app-grouped-actions-detail-pop-ups-and-installable-app)
 22. [Debts per person, tags, and no more groups](#22-debts-per-person-tags-and-no-more-groups)
+23. [Cancelled debts](#23-cancelled-debts)
 
 ---
 
@@ -264,7 +265,7 @@ Pending    = Σ Pending settlements postings
 Net        = Wallets + Owed to me − I owe + Pending
 ```
 
-Settlements and transfers don't change **Net**; only income, expenses and your own share of splits do. The summary also lists every wallet, and every person or group with what they owe me and what I owe them.
+Settlements and transfers don't change **Net**; only income, expenses, your own share of splits and cancelled debts ([section 23](#23-cancelled-debts)) do. The summary also lists every wallet, and every person or group with what they owe me and what I owe them.
 
 ### 4.8 Worked examples (postings per user)
 
@@ -281,6 +282,7 @@ Settlements and transfers don't change **Net**; only income, expenses and your o
 | Group "Trip": hotel 120 split between Alice, Bob and Carl; Alice paid 80, Bob 40 | **Alice**: Bank −80 · Food +40 · Owed to me [Trip] +40 — **Bob**: Pending −40 (assignment −40) · Uncategorized +40 (Bob is even) — Carl is not registered, so he has no books |
 | Carl pays Alice 40 (suggested group payment, recorded by Alice into Bank) | **Alice**: Bank +40 · Owed to me [Trip] −40 |
 | Bob settles up with Alice (Bob owed 30), paying from his wallet | **Bob**: Wallet −30 · I owe [Alice] +30 — **Alice**: Pending +30 (assignment +30) · Owed to me [Bob] −30 |
+| Alice cancels the 50 Bob owes her ([section 23](#23-cancelled-debts)) | **Alice**: Uncategorized +50 · Owed to me [Bob] −50 — **Bob**: I owe [Alice] +50 · Uncategorized income −50 |
 
 ### 4.9 Split math (exact to the cent)
 
@@ -1527,3 +1529,54 @@ A debt between two people without an account belongs to nobody's books: it only 
 * **Real upgrade:** data made with the previous version (three groups, one of them even and one with people without accounts, plus debts both ways outside them) and then upgraded: same net worth for both users, 15 against 15 cancelled out, and 45 − 6 = 39 left with a third person.
 * **Copy of the development database** (7 groups, all even): all converted, same net worth per user and currency, every transaction still balances, and a second start repeats nothing.
 * **Web and console:** unit specs, EN + ES build, the full Playwright suite with a new split → tag → payment test, and a scripted console run.
+
+---
+
+## 23. Cancelled debts
+
+Added on branch `feature/cancel-debts`, to the API, the web app and the console. Use case: somebody owes me money from long ago and I won't charge it anymore. Recording a payment or deleting the loan put the money back in a wallet, which never happened.
+
+### 23.1 Decisions (asked before building)
+
+| Topic | Decision |
+| --- | --- |
+| Wallets | **Never change.** Net worth drops by what is cancelled (or grows, for a debt of mine). |
+| Reports | It **counts**: an **expense** of whoever was owed and **income** of whoever owed, with an optional category of whoever records it. Discarded: posting it against *Opening balances*, which would leave the drop in net worth unexplained in the reports. |
+| How much | **One debt, everything that is left of it** (after payments and what cancelled out). Earlier payments stay. |
+| Who can cancel | The person who **is owed**. Whoever owes can only do it when the creditor has **no account** (to record that they forgave it). |
+| Linked users | Both books are updated **at once, without confirmation**. A closed period of either refuses it. |
+| Undoing it | **Deleting** the cancellation: the debt is owed again. Like any change of something shared, a linked user confirms it. It cannot be restored afterwards: cancel the debt again. |
+| Editing it | Date, description and category. **Not the amount.** |
+| The loan, split or existing debt | **Blocked** while its debt is cancelled, like a paid one (`debt.settled`). |
+
+### 23.2 Model
+
+* A new operation kind, **`DebtCancellation`** (from: the debtor, to: the creditor), and the same kind of transaction in the ledger. Kinds are stored as text, so there is **no migration**.
+* What it closes is a **`DebtPayment`** row, like a payment's, so reservations while it is pending, offsets, undoing it, blocking the original operation and linking contacts work as they do for payments (`DebtOperation.ClosesDebts`). `Debt.Paid` includes it; the API tells them apart: `paid` is money, `cancelled` is not.
+* A new version keeps the debt and the amount of the previous one.
+
+| Example | Postings |
+| --- | --- |
+| Sofi owes me 30 and I cancel it | Uncategorized (or my category) +30 · Owed to me [Sofi] −30 |
+| The same, in Sofi's books if she is linked | I owe [me] +30 · Uncategorized income −30 |
+| Carl (no account) forgives the 25 I owe him | I owe [Carl] +25 · Uncategorized income (or my category) −25 |
+
+### 23.3 API
+
+| Method | Route | Purpose |
+| --- | --- | --- |
+| POST | `/api/debts/{id}/cancel` `{ categoryId?, occurredAt?, description? }` | Cancel what is left of a debt (asynchronous: `202` plus an operation) |
+| PUT/DELETE | `/api/debts/operations/{id}` | Change its date, description or category; take it back |
+
+`GET /api/debts` adds `cancelled` and `canCancel` to each debt, and `GET /api/debts/{id}/payments` lists the cancellation with its `kind`. New codes: `debt.cancel_creditor_only`, `debt.nothing_to_cancel`, `debt.cancel_amount`.
+
+### 23.4 Clients
+
+* **Web:** *Cancel debt* in the ⋯ menu and the detail of a debt. Cancelled debts show with *Show paid and cancelled debts*. In Spanish it is **perdonar**, because *cancelar una deuda* usually means paying it.
+* **Console:** Debts → *Cancel a debt that will not be paid*; the history shows how much was cancelled.
+
+### 23.5 Verified
+
+* **Unit:** both legs balance without money or a wallet, the category stays with whoever recorded it, and linking a contact copies the cancellation.
+* **Integration (Testcontainers):** a partly paid loan cancelled, changed and taken back, with the same wallet balance and the expense counted once; only what did not cancel out is cancelled; a contact without an account forgives me; a linked debtor cannot cancel, gets the income at once and confirms taking it back.
+* **Real stack** (scratch database and vhost): a new Playwright test and a scripted console run.
