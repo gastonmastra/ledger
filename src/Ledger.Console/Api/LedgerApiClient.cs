@@ -256,6 +256,11 @@ public sealed class LedgerApiClient(HttpClient http)
     public Task<PaymentPreview> PreviewPaymentAsync(object request, CancellationToken ct)
         => SendAsync<PaymentPreview>(HttpMethod.Post, "api/debts/payments/preview", request, ct);
 
+    /// <summary>What is left of a debt will not be paid: no wallet changes.</summary>
+    public Task<Operation> CancelDebtAsync(
+        Guid debtId, Guid? categoryId, string? description, DateTimeOffset? occurredAt, CancellationToken ct)
+        => SendAsync<Operation>(HttpMethod.Post, $"api/debts/{debtId}/cancel", new { categoryId, description, occurredAt }, ct);
+
     public Task<IReadOnlyList<DebtPayment>> DebtPaymentsAsync(Guid debtId, CancellationToken ct)
         => GetAsync<IReadOnlyList<DebtPayment>>($"api/debts/{debtId}/payments", ct);
 

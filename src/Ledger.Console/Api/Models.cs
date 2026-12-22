@@ -73,10 +73,12 @@ public sealed record Debt(
     Guid Id, Guid OperationId, Guid CounterpartyPersonId, string CounterpartyName,
     string Direction, decimal Amount, string Currency, string Status, bool IsSettling, string? Description, DateTimeOffset CreatedAt,
     bool PendingChange = false, bool Disputed = false, decimal Paid = 0, decimal Remaining = 0, bool IsPartiallyPaid = false,
-    DateTimeOffset? OccurredAt = null, decimal Offset = 0);
+    DateTimeOffset? OccurredAt = null, decimal Offset = 0, decimal Cancelled = 0, bool CanCancel = false);
 
-/// <summary>A payment that paid (part of) a debt.</summary>
-public sealed record DebtPayment(Guid SettlementOperationId, Guid EntryId, string Status, DateTimeOffset OccurredAt, string? Description, decimal Amount);
+/// <summary>A payment that paid (part of) a debt, or its cancellation (Kind).</summary>
+public sealed record DebtPayment(
+    Guid SettlementOperationId, Guid EntryId, string Status, DateTimeOffset OccurredAt, string? Description, decimal Amount,
+    string Kind = "Settlement");
 
 public sealed record PaymentPreviewLine(
     Guid DebtId, Guid OperationId, string? Description, DateTimeOffset OccurredAt, string Direction,
