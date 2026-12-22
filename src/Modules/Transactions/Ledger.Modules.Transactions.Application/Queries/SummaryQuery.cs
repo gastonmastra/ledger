@@ -5,8 +5,8 @@ using Microsoft.EntityFrameworkCore;
 namespace Ledger.Modules.Transactions.Application.Queries;
 
 /// <param name="Wallets">Sum of the wallet balances.</param>
-/// <param name="OwedToMe">What other people owe me.</param>
-/// <param name="IOwe">What I owe other people.</param>
+/// <param name="OwedToMe">What other people owe me, once what I owe each of them is cancelled out.</param>
+/// <param name="IOwe">What I owe other people, once what each of them owes me is cancelled out.</param>
 /// <param name="Pending">Money paid or received on my behalf that still needs a wallet.</param>
 /// <param name="Net">Wallets + OwedToMe − IOwe + Pending.</param>
 /// <param name="Adjustments">Net effect of the balance adjustments on the wallets (informative, already in Wallets).</param>
@@ -104,11 +104,12 @@ internal sealed class SummaryQueryHandler(ITransactionsDbContext dbContext)
             {
                 var owedToMe = g.Where(p => p.Purpose == LedgerAccountPurpose.Receivables).Sum(p => p.Amount);
                 var iOwe = -g.Where(p => p.Purpose == LedgerAccountPurpose.Payables).Sum(p => p.Amount);
+                var net = owedToMe - iOwe;
                 var (name, kind) = counterpartyNames.GetValueOrDefault(g.Key.Id, ("(unknown)", "Contact"));
 
-                return new CounterpartyBalanceDto(g.Key.Id, name, kind, g.Key.Currency, owedToMe, iOwe, owedToMe - iOwe);
+                return new CounterpartyBalanceDto(g.Key.Id, name, kind, g.Key.Currency, Math.Max(net, 0), Math.Max(-net, 0), net);
             })
-            .Where(c => c.OwedToMe != 0 || c.IOwe != 0)
+            .Where(c => c.Net != 0)
             .OrderBy(c => c.Currency).ThenBy(c => c.Name)
             .ToList();
 
@@ -121,12 +122,15 @@ internal sealed class SummaryQueryHandler(ITransactionsDbContext dbContext)
             .Select(currency =>
             {
                 var walletTotal = wallets.Where(w => w.Currency == currency).Sum(w => w.Balance);
-                var owedToMe = positions
-                    .Where(p => p.Currency == currency && p.Purpose == LedgerAccountPurpose.Receivables)
-                    .Sum(p => p.Amount);
-                var iOwe = -positions
-                    .Where(p => p.Currency == currency && p.Purpose == LedgerAccountPurpose.Payables)
-                    .Sum(p => p.Amount);
+                // Netted per person: with each of them, only one owes the other.
+                var nets = positions
+                    .Where(p => p.Currency == currency
+                                && p.Purpose is LedgerAccountPurpose.Receivables or LedgerAccountPurpose.Payables)
+                    .GroupBy(p => p.CounterpartyId)
+                    .Select(g => g.Sum(p => p.Amount))
+                    .ToList();
+                var owedToMe = nets.Where(n => n > 0).Sum();
+                var iOwe = -nets.Where(n => n < 0).Sum();
                 var pending = positions
                     .Where(p => p.Currency == currency && p.Purpose == LedgerAccountPurpose.PendingSettlements)
                     .Sum(p => p.Amount);
@@ -142,7 +146,7 @@ internal sealed class SummaryQueryHandler(ITransactionsDbContext dbContext)
         return new SummaryDto(totals, wallets, counterparties);
     }
 
-    private static Guid? Resolve(Guid? personId, IReadOnlyDictionary<Guid, Guid> aliases)
+    internal static Guid? Resolve(Guid? personId, IReadOnlyDictionary<Guid, Guid> aliases)
     {
         // Follow the chain (a person could be merged more than once), guarding against cycles.
         for (var i = 0; personId is { } id && aliases.TryGetValue(id, out var next) && i < 10; i++)

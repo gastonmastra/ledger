@@ -108,7 +108,7 @@ public partial class LedgerEditsTests
             new { contactId = bobForAlice, direction = "IOwe", amount = 10, currency = "EUR", occurredAt = DateTimeOffset.UtcNow.AddDays(-4) },
             HttpStatusCode.Accepted);
         await alice.CompletedOperationAsync(initial);
-        await EventuallyAsync(async () => (await bob.TotalsAsync("EUR")).GetProperty("iOwe").GetDecimal() == 40 ? (object)true : null, "bob's debts");
+        await EventuallyAsync(async () => (await bob.TotalsAsync("EUR")).GetProperty("iOwe").GetDecimal() == 30 ? (object)true : null, "bob's debts");
 
         var aliceForBob = await EventuallyAsync(async () =>
             (await bob.GetJsonAsync("/api/contacts")).EnumerateArray()
@@ -116,7 +116,7 @@ public partial class LedgerEditsTests
                 .Select(c => (object?)c.GetProperty("id").GetGuid())
                 .FirstOrDefault(), "Bob's contact for Alice");
 
-        // Bob pays Alice 80: the 10 cancel out, 30 pay the rest of the loan, 50 are extra: Alice now owes Bob 50.
+        // The 10 already cancelled out. Bob pays Alice 80: 30 pay the rest of the loan and 50 are extra, so Alice now owes Bob 50.
         var payment = await bob.PostJsonAsync("/api/debts/payments",
             new { contactId = (Guid)aliceForBob, currency = "EUR", direction = "IPaidThem", amount = 80, walletId = bobBank },
             HttpStatusCode.Accepted);
@@ -131,7 +131,7 @@ public partial class LedgerEditsTests
 
         var details = await bob.GetJsonAsync($"/api/debts/operations/{paymentId}");
         Assert.Equal(50, details.GetProperty("extraAmount").GetDecimal());
-        Assert.Equal(2, details.GetProperty("allocations").GetArrayLength());
+        Assert.Equal(30, Assert.Single(details.GetProperty("allocations").EnumerateArray()).GetProperty("amount").GetDecimal());
 
         // Only Bob (who recorded it) may change the amount.
         await AssertRefusedAsync(Raw(alice, HttpMethod.Put, $"/api/debts/operations/{paymentId}",
@@ -154,5 +154,57 @@ public partial class LedgerEditsTests
         bobTotals = await bob.TotalsAsync("EUR");
         Assert.Equal((0m, 0m), (bobTotals.GetProperty("owedToMe").GetDecimal(), bobTotals.GetProperty("iOwe").GetDecimal()));
         Assert.Empty((await bob.GetJsonAsync("/api/debts")).GetProperty("debts").EnumerateArray());
+    }
+
+    [Fact]
+    public async Task Debts_both_ways_cancel_out_on_their_own_and_can_still_be_changed()
+    {
+        var alice = factory.ClientFor(NewUser("alice"));
+        await alice.GetJsonAsync("/api/me");
+        var bank = await alice.CreateReadyWalletAsync("Bank", "EUR", 100);
+        var carl = (await alice.PostJsonAsync("/api/contacts", new { name = "Carl" })).GetProperty("id").GetGuid();
+
+        async Task NetIsAsync(decimal owedToMe, decimal iOwe)
+        {
+            await EventuallyAsync(async () =>
+            {
+                var totals = await alice.TotalsAsync("EUR");
+                return (totals.GetProperty("owedToMe").GetDecimal(), totals.GetProperty("iOwe").GetDecimal()) == (owedToMe, iOwe)
+                    ? (object)true
+                    : null;
+            }, $"the ledger to show {owedToMe} / {iOwe}");
+
+            var contact = (await alice.GetJsonAsync("/api/debts")).GetProperty("byContact").EnumerateArray().Single();
+            Assert.Equal((owedToMe, iOwe), (contact.GetProperty("owedToMe").GetDecimal(), contact.GetProperty("iOwe").GetDecimal()));
+        }
+
+        // Carl owes me 40 and then I owe him 15: only 25 are left, without recording any payment.
+        var loan = await alice.PostJsonAsync("/api/debts/loans",
+            new { contactId = carl, walletId = bank, amount = 40, occurredAt = DateTimeOffset.UtcNow.AddDays(-5) }, HttpStatusCode.Accepted);
+        await alice.CompletedOperationAsync(loan);
+        var mine = await alice.PostJsonAsync("/api/debts/initial",
+            new { contactId = carl, direction = "IOwe", amount = 15, currency = "EUR", occurredAt = DateTimeOffset.UtcNow.AddDays(-4) },
+            HttpStatusCode.Accepted);
+        await alice.CompletedOperationAsync(mine);
+        await NetIsAsync(25, 0);
+
+        var open = Assert.Single((await alice.GetJsonAsync("/api/debts")).GetProperty("debts").EnumerateArray());
+        Assert.Equal((40m, 0m, 15m, 25m), (
+            open.GetProperty("amount").GetDecimal(),
+            open.GetProperty("paid").GetDecimal(),
+            open.GetProperty("offset").GetDecimal(),
+            open.GetProperty("remaining").GetDecimal()));
+
+        // Cancelled out is not paid: it can be changed, and the rest is computed again.
+        var mineId = mine.GetProperty("id").GetGuid();
+        Assert.Equal(JsonValueKind.Null, (await alice.GetJsonAsync($"/api/debts/operations/{mineId}")).GetProperty("blockedReason").ValueKind);
+        await Send(alice, HttpMethod.Put, $"/api/debts/operations/{mineId}",
+            new { contactId = carl, direction = "IOwe", amount = 60, currency = "EUR", occurredAt = DateTimeOffset.UtcNow.AddDays(-4), reason = "It was 60" });
+        var v2 = await WaitAppliedAsync(alice, mineId);
+        await NetIsAsync(0, 20);
+
+        await Send(alice, HttpMethod.Delete, $"/api/debts/operations/{v2}", new { reason = "It was a mistake" });
+        await WaitAppliedAsync(alice, v2);
+        await NetIsAsync(40, 0);
     }
 }
