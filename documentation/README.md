@@ -27,6 +27,7 @@ For a quick start see the [root README](../README.md). For database migrations s
 19. [Deployment (VPS)](#19-deployment-vps)
 20. [Partial payments](#20-partial-payments)
 21. [Web app: grouped actions, detail pop-ups and installable app](#21-web-app-grouped-actions-detail-pop-ups-and-installable-app)
+22. [Debts per person, tags, and no more groups](#22-debts-per-person-tags-and-no-more-groups)
 
 ---
 
@@ -64,8 +65,8 @@ Every product and architecture question was asked before implementation. The ans
 | P6 | How is a debt settled? | ~~Full settlement only~~. Since §20: **payments of any amount**, applied to the oldest debts first (mutual debts cancel out, any extra becomes a debt the other way). Groups still pay their suggested payments. | Partially paid debts. |
 | P7 | What happens after a debt with a linked user is settled? | Their side is updated too, and a **"choose the wallet" item** is created so the money lands in (or leaves) one of their wallets. | *Pending wallet assignments* ([4.6](#46-pending-wallet-assignments)). |
 | P8 | Who can pay a split, and who is tracked? | **Any payer, all pairs tracked** (Splitwise-like). | Debts between two non-registered contacts live only in the Debts module. |
-| P9 | Groups? | **Yes**, as a **separate Groups module**, **shared** with every member who is a registered user. | — |
-| P10 | Simplify debts? | **Yes, within a group.** | Greedy minimum-payments algorithm per currency. |
+| P9 | Groups? | ~~Yes, as a separate Groups module~~. **Removed in §22**: debts are per person and tags take their place. | — |
+| P10 | Simplify debts? | ~~Yes, within a group~~. Since §22 debts for and against the same person cancel out. | Greedy minimum-payments algorithm per currency. |
 | P11 | Several payers on one expense? | **Yes.** | Debts are allocated in proportion to what each payer advanced, exact to the cent. |
 | P12 | Money in and out besides transfers | **Opening balance, income, expense.** | — |
 | P13 | Categories | **The user creates all of them.** An expense with no category goes to an automatic **Uncategorized** account. | Income with no category goes to **Uncategorized income** (by symmetry, see I4). |
@@ -102,7 +103,7 @@ Implementation choices made without a question (listed in the plan and accepted 
 | I4 | Income with no category goes to an **Uncategorized income** account. |
 | I5 | Operations that touch several users' books (loan, split, settlement) are **asynchronous**: `202 Accepted` plus an operation whose status is `Pending`, then `Completed` or `Rejected`. |
 | I6 | Money recorded for a linked user whose wallet is unknown waits in a **Pending settlements** clearing account. |
-| I7 | **Group expenses use the group as the counterparty** in the ledger, not each person ([4.4](#44-group-expenses)). |
+| I7 | (Until §22) **Group expenses use the group as the counterparty** in the ledger, not each person ([4.4](#44-group-expenses)). |
 | I8 | A contact can be **linked to a user later only while it is unused**, because linking changes its person id ([4.5](#45-people-and-person-ids)). |
 
 ### 2.3 Trade-off: wallet backed by an account vs merging wallets into accounts
@@ -179,7 +180,7 @@ Application handlers access data through an interface of their module (`IWallets
 | **Wallets** | `wallets` | Wallets plus a projection of the balance and transaction count (row-versioned) | `WalletCreated`, `WalletRenamed`, `WalletArchived`, `WalletDeleted` | `WalletBalanceChanged` |
 | **Transactions** | `transactions` | `transactions`, `postings`, `ledger_accounts` (projection plus running wallet balance), `pending_wallet_assignments`, `counterparties` (names of contacts and groups) | `WalletBalanceChanged`, `LedgerPostingCompleted`, `LedgerPostingRejected` | `AccountCreated/Renamed/Archived/Deleted`, `ContactCreated/Linked`, `GroupCreated`, `GroupMemberAdded`, `LedgerPostingRequested` |
 | **Contacts** | `contacts` | `contacts` (person id, optional link to a user), `registered_users` projection | `ContactCreated`, `ContactLinked` | `UserRegistered`, `DebtOperationCompleted`, `GroupCreated`, `GroupMemberAdded` |
-| **Groups** | `groups` | `groups`, `group_members`, projections of contacts and users | `GroupCreated`, `GroupMemberAdded`, `GroupMemberRemoved` | `UserRegistered`, `ContactCreated/Linked`, `DebtOperationCompleted` |
+| ~~Groups~~ | `groups` | Removed in §22. The tables stay as a backup; nothing reads or writes them. | — | — |
 | **Debts** | `debts` | `operations` (with payers and shares), `debts`, projections of contacts, users, group members and wallets | `LedgerPostingRequested`, `DebtOperationCompleted` | `UserRegistered`, `ContactCreated/Linked`, `GroupCreated`, `GroupMemberAdded/Removed`, `WalletCreated/Deleted`, `LedgerPostingCompleted/Rejected` |
 | **Investments** | `investments` | `assets` (with the holding: quantity, cost basis, realized gain), `trades`, `asset_prices` | `AssetCreated/Renamed/Archived`, `InvestmentPostingRequested` | `InvestmentPostingCompleted/Rejected` |
 
@@ -232,6 +233,8 @@ Error mapping (RFC 7807):
 Postings on *Owed to me*, *I owe* and *Pending settlements* carry a `CounterpartyId`: a contact's **person id**, or a **group id** for group expenses. "How much does Pedro owe me?" is the sum of those postings for Pedro. The `counterparties` projection in Transactions provides names, and the contact filter of the history uses it.
 
 ### 4.4 Group expenses
+
+> Groups were removed in [section 22](#22-debts-per-person-tags-and-no-more-groups). This explains the postings that old group expenses left in the books.
 
 Inside a group, each registered member's position is recorded **against the group** (the counterparty is the group id), not against individual people. This is what makes **simplified** payments representable in the books.
 
@@ -394,7 +397,7 @@ A **leg** is the effect on one registered user's books: an optional wallet, an o
 ### Settlements
 
 * Outside groups: `POST /api/debts/payments { "contactId", "currency", "direction": "TheyPaidMe" | "IPaidThem", "amount", "walletId" }`. It pays the debts with that person from the oldest, mutual debts cancel out first and any extra becomes a debt the other way (§20). `POST /api/debts/payments/preview` shows what it would pay.
-* Groups: `POST /api/debts/settlements { "groupId", "fromPersonId", "toPersonId", "currency", "walletId?" }` must match a suggested payment exactly. `walletId` is required if I am the payer or the receiver.
+* (Removed in §22) Groups: `POST /api/debts/settlements { "groupId", "fromPersonId", "toPersonId", "currency", "walletId?" }` must match a suggested payment exactly. `walletId` is required if I am the payer or the receiver.
 
 (Before §20 settlements were full only, with scopes `Debt` and `Contact`; those stored settlements now behave as payments.)
 
@@ -1162,7 +1165,7 @@ Added on branch `feature/vps-import-local-data`, to move the real data kept in l
 1. Locally, stop the API so the data doesn't change, and check that nothing is waiting to be published:
    ```bash
    docker compose --profile full stop api        # or stop the API you run from the IDE
-   for s in accounts contacts debts groups identity investments transactions wallets; do
+   for s in accounts contacts debts identity investments transactions wallets; do
      docker exec ledger-postgres psql -U postgres -d ledger -Atc "select '$s', count(*) from $s.integration_outbox where \"ProcessedAt\" is null"
    done                                          # every count must be 0
    docker exec ledger-postgres pg_dump -U postgres -Fc ledger > ledger.dump
@@ -1454,3 +1457,73 @@ The detail pop-ups close with the chosen action and the page runs its existing h
   * the app's `kc_action` registers a passkey and comes back with `success`
   * a login with only the passkey works, and the password still works
 * **Builds:** EN + ES, plus the .NET suite (unchanged API).
+
+---
+
+## 22. Debts per person, tags, and no more groups
+
+Added on branch `feature/person-debts-and-tags`, to the API, the web app and the console. The problem: I owed a friend from a group expense, recorded a payment to them, and the group's debt was still there. Group debts were owed **to the group** and payments only looked at debts **outside groups**, so the same friend had two balances that never met.
+
+### 22.1 Decisions (asked before building)
+
+| Topic | Decision |
+| --- | --- |
+| Who a debt is with | Always **a person**. Groups are **removed**. |
+| Debts both ways | They **cancel out by themselves**, oldest first, per currency. No payment is needed. |
+| Changing an expense that was cancelled out | **Allowed**: what cancels out is worked out again. If money paid it, it stays blocked until the payment is changed or deleted. |
+| What a payment pays | Everything with that person, oldest first (§20). |
+| Seeing a trip's expenses | **Tags**: on income, expenses and splits, as many as wanted, **private** to each user. |
+| Old groups | **From their current balance**: each payment the group suggested becomes a debt between those two people. Even groups are just closed. Each member gets a **tag** with the group's name on their part of its expenses. Old group expenses stay visible but **cannot change**. |
+
+### 22.2 Offsets
+
+* **`DebtOffset`** rows (`debts.debt_offsets`) say how much of two opposite debts cancelled out; `Debt.Offset` is their sum and `Remaining = Amount − Paid − Offset`. A debt with nothing left is Settled.
+* They are **derived**: after anything changes between two people, the offsets of that pair and currency are dropped and worked out again. That is why an operation that was only offset can still change.
+* **The ledger posts nothing** for them: *Owed to me* and *I owe* with the same person are netted per person when the summary and the reports are read. Net worth does not change.
+
+### 22.3 Tags
+
+* `transactions.tags` (owner, name) and `transactions.entry_tags` (entry, tag). A tag belongs to the **entry**, so every version of a transaction keeps it, and changing it records no version and ignores the lock date.
+* A tag's totals count **current** transactions only and, for a split, **my part**. Deleting a tag leaves the transactions as they are.
+* When recording a split, my tags go with the request to the ledger (`LedgerPostingRequested.InitiatorTagIds`) and only reach my books. The others tag their own part.
+
+| Method | Route | Purpose |
+| --- | --- | --- |
+| GET/POST | `/api/tags` | My tags with their count and totals per currency; create |
+| PUT/DELETE | `/api/tags/{id}` | Rename; delete |
+| PUT | `/api/transactions/{id}/tags` `{ tagIds }` | Replace the tags of an income, an expense or my part of a split |
+| GET | `/api/transactions?tagId=` | Only what has the tag |
+
+`POST /api/transactions/income`, `/expense` and `/api/debts/splits` also take `tagIds`. New codes: `tag.name`, `tag.unknown`, `tag.kind`, `tag.duplicate`, `operation.group_closed`, `operation.between_others`. Removed: `/api/groups*`, `POST /api/debts/settlements`, and `groupId` in splits, debts and the operations filter.
+
+### 22.4 How old groups are converted
+
+`GroupClosingRunner` (Debts) does it once, when the API starts, group by group (`debts.closed_groups` remembers which are done):
+
+1. A group with something still being recorded, or with a person being linked, waits and is tried again (5 s, up to every 5 min). A change waiting for somebody's answer is marked as failed.
+2. Its simplified payments become **existing debts** (§14) with the group's name, posted against *Opening balances*.
+3. `LedgerGroupClosingRequested` makes Transactions close each member's position with the group against *Opening balances* (kind `GroupClosing`), and create and assign the tag. Steps 2 and 3 cancel out there, so **net worth stays the same**. If a rejected change had left two members' books different, the difference stays in *Opening balances*.
+4. Debts in both directions that already existed with each person cancel out.
+
+A debt between two people without an account belongs to nobody's books: it only shows to the member who last recorded something in the group, who can delete it.
+
+### 22.5 Deploying it
+
+* **Back up first** (`backup.sh`). The previous version does not know the new kinds and has no groups to show, so going back means restoring that backup, not only `deploy.sh <older sha>`.
+* The `groups` schema is **not dropped**: it stays as a backup.
+* The queue **`ledger-groups`** has no consumer anymore but is still bound to the events, so it would keep growing. Delete it once, after the deploy:
+  ```bash
+  docker compose exec rabbitmq rabbitmqctl delete_queue ledger-groups
+  ```
+
+### 22.6 Clients
+
+* **Web:** a *Tags* page (totals, rename, delete; a tag opens its transactions), a tag picker when recording income, expenses and splits, *Tags* in the ⋯ menu and the detail of a transaction, and a tag filter. Debts show *Cancelled out* or *Partly cancelled out*. No groups. English and Spanish.
+* **Console:** a *Tags* menu instead of *Groups*, *Tags of a transaction*, the tag filter, and what cancelled out in the debts overview.
+
+### 22.7 Verified
+
+* **Unit and integration (Testcontainers):** offsets both ways and their recalculation, tags, and an old group converted at startup.
+* **Real upgrade:** data made with the previous version (three groups, one of them even and one with people without accounts, plus debts both ways outside them) and then upgraded: same net worth for both users, 15 against 15 cancelled out, and 45 − 6 = 39 left with a third person.
+* **Copy of the development database** (7 groups, all even): all converted, same net worth per user and currency, every transaction still balances, and a second start repeats nothing.
+* **Web and console:** unit specs, EN + ES build, the full Playwright suite with a new split → tag → payment test, and a scripted console run.

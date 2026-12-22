@@ -21,12 +21,12 @@ It is a **.NET 10 modular monolith**: one deployable application made of indepen
 | Shared changes | Linked users involved **confirm** changes to what they share; whoever rejects keeps the old version and the operation is marked *disputed*. Paid debts change only after changing or undoing their payments. |
 | Lock date | Close your books up to a date: nothing in that period can be recorded or changed (also by shared changes). Can be moved back. |
 | Activity | Who changed, deleted or restored what, and why. |
-| Splits | Split an expense among me, my contacts or a group: equally, by amount or by percentage, with **any number of payers**. "A friend paid for me" is a split where the friend pays and I consume. |
-| Groups | Shared with every member who is a registered user. Group balances are **simplified** into the fewest payments. |
+| Splits | Split an expense among me and my contacts: equally, by amount or by percentage, with **any number of payers**. "A friend paid for me" is a split where the friend pays and I consume. |
+| Tags | Private labels (e.g. a trip) for income, expenses and your part of a split, with what each one adds up to. |
 | Installable app | The web app is a **PWA**: install it on the phone or desktop, it updates itself after deploys (with a prompt), opens offline with a notice, can **remember you on the device**, and supports **passkeys (Face ID)**. Rows open a detail pop-up and group their actions in a ⋯ menu; transaction filters live in a side panel. |
 | Payments | Record that someone paid you (or you paid them) **any amount**: it pays your debts with them from the **oldest**, partially paying the next one; what you owe each other cancels out first, and paying more than what is owed becomes a debt the other way. Payments can be edited (re-applied) and deleted. Groups pay their suggested payments. |
 | Linked contacts | A contact with a registered user's email is linked. Debts are then mirrored into that user's books automatically, with contacts created for them. Money they paid or received waits in *Pending wallet assignments* until they choose the wallet. A contact that already has debts or groups can be linked too: the user accepts a **link request** (with a preview) and the shared history is copied into their books. |
-| Summary | Per currency: wallets, owed to me, I owe, pending and **net**, with a breakdown per wallet and per person or group; plus the investments' market value and the **total**. |
+| Summary | Per currency: wallets, owed to me, I owe, pending and **net**, with a breakdown per wallet and per person; plus the investments' market value and the **total**. |
 | History | Transactions newest first, paginated, filterable by wallet, category, contact and date range. |
 | Investments | Assets (shares, ETFs, crypto…) in any quote currency. **Buy** from a wallet (any currency), **sell** into a wallet and record holdings **already owned**; quantities with up to 12 decimals and unit prices with up to 8. The ledger records **cost** (average cost on sales, realized gains in *Investment gains*); holdings are valued at the latest **sell** price, which can be updated anytime without moving money. |
 | Reports | Per period (month, year or custom) and currency: income vs expenses, spending by category, net worth over time (money and investments stacked), investments over time and balance per wallet. Charts in the web dashboard, tables in the console. |
@@ -67,10 +67,9 @@ Ledger.slnx
 | Identity | `identity` | Users mapped from the Keycloak `sub` claim (internal user id) | — |
 | Accounts | `accounts` | Chart of accounts: wallet accounts, categories, system accounts | User registered, wallet created/renamed/archived/deleted |
 | Wallets | `wallets` | Wallets and a projection of their balance | Wallet balance changed |
-| Transactions | `transactions` | The ledger: transactions, postings, wallet balances, pending wallet assignments | Accounts, contacts, groups, ledger posting requested |
-| Contacts | `contacts` | People of each user, linked to registered users by email | User registered, debt operation completed, group created/member added |
-| Groups | `groups` | Groups and members | User registered, contacts, debt operation completed |
-| Debts | `debts` | Loans, splits, settlements, who-owes-whom, group balances | Users, contacts, groups, wallets, ledger posting completed/rejected |
+| Transactions | `transactions` | The ledger: transactions, postings, wallet balances, pending wallet assignments | Accounts, contacts, ledger posting requested |
+| Contacts | `contacts` | People of each user, linked to registered users by email | User registered, debt operation completed |
+| Debts | `debts` | Loans, splits, settlements, who-owes-whom | Users, contacts, wallets, ledger posting completed/rejected |
 | Investments | `investments` | Assets, holdings (quantity, cost basis, realized gains), trades and prices | Investment posting completed/rejected |
 
 ### How modules communicate
@@ -84,8 +83,8 @@ Ledger.slnx
 
 * **Wallet ↔ account.** Each wallet is backed by an Asset account in the ledger. The wallet balance is the sum of that account's postings, and the Wallets module keeps a projection for display and rules.
 * **Currency per posting.** Categories and debt accounts accept any currency, while wallets hold one. Totals are shown per currency, with no conversion.
-* **Debts use a counterparty.** Each user has one *Owed to me* (asset) and one *I owe* (liability) account. Every posting on them carries a `CounterpartyId`: a contact's person id, or a group id for group expenses. Lending 200 to Pedro is `Bank −200 / Owed to me [Pedro] +200`.
-* **Person ids.** A registered user's person id is their user id. A person who is not registered gets an id when they are first added as a contact. A contact can be linked to a user later only while it is not used in any debt or group.
+* **Debts use a counterparty.** Each user has one *Owed to me* (asset) and one *I owe* (liability) account. Every posting on them carries a `CounterpartyId`: a contact's person id. What a person and I owe each other cancels out by itself. Lending 200 to Pedro is `Bank −200 / Owed to me [Pedro] +200`.
+* **Person ids.** A registered user's person id is their user id. A person who is not registered gets an id when they are first added as a contact. A contact can be linked to a user later while it is not used in any debt, or with a link request they accept.
 
 ## Getting started
 
@@ -142,27 +141,27 @@ All endpoints need a Keycloak access token. Explore them with Scalar at `/scalar
 | GET | `/api/me` | Current user (its `personId` identifies "me" in splits) |
 | GET/POST/PATCH/DELETE | `/api/wallets`, `/api/wallets/{id}`, `POST /api/wallets/{id}/archive` | Wallets |
 | GET/POST/PATCH | `/api/categories`, `POST /api/categories/{id}/archive` | Income and expense categories |
-| GET | `/api/transactions?page&pageSize&walletId&categoryId&contactId&from&to` | History, newest first |
+| GET | `/api/transactions?page&pageSize&walletId&categoryId&contactId&tagId&from&to` | History, newest first |
 | GET | `/api/transactions/{id}` | One transaction with its postings |
 | POST | `/api/transactions/income`, `/expense`, `/transfer` | Record money in, out, or between wallets |
 | GET/PUT | `/api/transactions/opening-balance/{walletId}`, `/api/transactions/opening-balance` | Read or replace a wallet's opening balance (PUT needs a `reason`) |
 | POST | `/api/transactions/balance-adjustment` | Set a wallet to its real balance |
-| GET | `/api/summary` | Totals per currency, per wallet and per person or group |
+| GET | `/api/summary` | Totals per currency, per wallet and per person |
 | GET | `/api/reports?from&to&currency&timeZone` | Figures for charts (daily up to 62 days, monthly above); each bucket has the net worth and its parts (wallets, owed to me, I owe) |
 | GET/POST | `/api/pending-assignments`, `/{id}/assign` | Choose the wallet for money others recorded for me |
 | GET/POST | `/api/contacts`, `/{id}/link` | Contacts (linking a used contact sends a link request) |
 | GET/POST/DELETE | `/api/contacts/link-requests`, `/{id}/accept`, `/{id}/reject`, `DELETE /{id}`; GET `/api/debts/link-requests/{id}/preview` | Link requests and their preview |
-| GET/POST/DELETE | `/api/groups`, `/{id}`, `/{id}/members`, `/{id}/members/{personId}` | Groups |
-| GET | `/api/groups/{id}/balances` | Balances, simplified payments and raw debts |
-| GET | `/api/debts?includeSettled` | My debts (amount, paid, remaining) and what is left per contact |
-| POST | `/api/debts/loans`, `/api/debts/splits`, `/api/debts/initial`, `/api/debts/payments`, `/api/debts/settlements` (groups) | Asynchronous: `202` plus an operation |
+| GET/POST/PUT/DELETE | `/api/tags`, `/{id}` | My private tags with their totals |
+| PUT | `/api/transactions/{id}/tags` | Replace the tags of an income, expense or split (`tagIds`) |
+| GET | `/api/debts?includeSettled` | My debts (amount, paid, offset, remaining) and what is left per contact |
+| POST | `/api/debts/loans`, `/api/debts/splits`, `/api/debts/initial`, `/api/debts/payments` | Asynchronous: `202` plus an operation |
 | POST | `/api/debts/payments/preview` | What a payment (or an edit of one) would pay: debts paid, what is left, extra, balance after |
 | GET | `/api/debts/{id}/payments` | The payments that paid (part of) a debt |
 | GET | `/api/debts/operations/{id}` | An operation: `Pending`, `Completed`, `Rejected` (with the reason), `Superseded` or `Deleted` |
 | PUT/DELETE | `/api/transactions/{id}`, POST `/api/transactions/{id}/restore` | Correct, delete or restore a transaction (with a `reason`) |
 | GET | `/api/transactions/{id}/history`, `/api/transactions/activity` | Versions of a transaction; my recent changes |
 | GET/PUT | `/api/settings/books-lock` | Lock date |
-| GET | `/api/debts/operations?kind&groupId&personId&includeHistory`, `/{id}/history` | Loans, splits, settlements and existing debts, and their versions |
+| GET | `/api/debts/operations?kind&personId&includeHistory`, `/{id}/history` | Loans, splits, settlements and existing debts, and their versions |
 | PUT/DELETE | `/api/debts/operations/{id}`, POST `/{id}/restore` | Request a change (linked users confirm it) |
 | GET/POST | `/api/debts/changes`, `/{id}/accept`, `/{id}/reject`; GET `/api/debts/activity` | Review changes; shared activity |
 | GET/POST/PUT | `/api/investments/assets`, `/{id}`, POST `/{id}/archive`, GET/POST `/{id}/prices` | Assets with holdings and valuation; prices |
@@ -177,7 +176,7 @@ Errors are RFC 7807 problem details. Business rule violations return `400` with 
 
 ## Console client
 
-`Ledger.Console` is a client of the HTTP API. On start it opens the browser on the Keycloak login page (authorization code + PKCE) and receives the result on `http://127.0.0.1:7890/callback/`. Then it waits up to 30 seconds for the API (`/health`); if the API is not running it tells you how to start it. Menus: summary, wallets, transactions, categories, contacts, groups, debts and splits, investments, pending wallet assignments and reports. Every operation asks "When" (ENTER = now). The API URL and Keycloak settings are in `src/Ledger.Console/appsettings.json` (use `Api__BaseUrl=http://localhost:8081` for the containerised API).
+`Ledger.Console` is a client of the HTTP API. On start it opens the browser on the Keycloak login page (authorization code + PKCE) and receives the result on `http://127.0.0.1:7890/callback/`. Then it waits up to 30 seconds for the API (`/health`); if the API is not running it tells you how to start it. Menus: summary, wallets, transactions, categories, contacts, tags, debts and splits, investments, pending wallet assignments and reports. Every operation asks "When" (ENTER = now). The API URL and Keycloak settings are in `src/Ledger.Console/appsettings.json` (use `Api__BaseUrl=http://localhost:8081` for the containerised API).
 
 ## Tests
 
@@ -185,7 +184,7 @@ Errors are RFC 7807 problem details. Business rule violations return `400` with 
 dotnet test Ledger.slnx
 ```
 
-* **Unit**: transaction balancing per currency, overdraft, split math (rounding, multiple payers, simplification), wallet, contact and group rules, ledger legs.
+* **Unit**: transaction balancing per currency, overdraft, split math (rounding, multiple payers, simplification), wallet and contact rules, ledger legs.
 * **Architecture**: a module only references other modules' `Contracts`, the Domain is free of EF, MassTransit and ASP.NET, Application does not depend on infrastructure, and contracts are immutable.
 * **Integration** (needs Docker): the real API with PostgreSQL and RabbitMQ in Testcontainers, and a test authentication scheme in place of Keycloak. It covers transfers and overdraft, a split mirrored to a linked user and settled, a rejected loan, group simplification and settlement, and investments (buy, sell, prices, cross-currency, already owned).
 
