@@ -158,6 +158,7 @@ Amounts and dates follow the language (`€1,234.50` / `1234,50 €`). The label
 * **Dates** are chosen in local time and sent in UTC (`core/dates.ts`). The reports send the browser's IANA time zone, so days and months are cut where the user lives.
 * **Dashboard charts** (`features/dashboard/report-panel`): Month / Year / Custom with previous and next, and a currency selector (default: the currency with the most activity). Balance adjustments are not counted as income or expenses.
 * **Loans, splits, settlements and existing debts** are asynchronous in the API (*fire and notify*): the dialog closes as soon as the API accepts the operation, a toast says it is processing, and `OperationTracker` polls it and shows the result (recorded, or rejected with the reason).
+* **Cancelled debts** (`cancel-debt-dialog.ts`) close what is left of a debt without a wallet; they count as an expense or as income. In Spanish use *perdonar*: *cancelar una deuda* means paying it.
 
 * **Edits** never modify anything: the API records a new version. Transactions are corrected synchronously; changes of shared operations return a change that is either *waiting for confirmation* (a toast names who must answer) or being applied (`OperationTracker.submitChange` polls the operation's history until it is applied or failed). `OperationActions` (`features/debts/operation-actions.ts`) opens the right edit dialog for each kind; the dialogs for recording (lend, existing debt, split, income/expense, transfer) have an edit mode with a required **Why?** (`ui/reason-field`).
 
