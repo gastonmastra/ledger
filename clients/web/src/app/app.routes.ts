@@ -12,16 +12,12 @@ export const routes: Routes = [
     loadComponent: () => import('./features/investments/investments-page').then((m) => m.InvestmentsPage),
   },
   { path: 'debts', loadComponent: () => import('./features/debts/debts-page').then((m) => m.DebtsPage) },
-  { path: 'groups', loadComponent: () => import('./features/groups/groups-page').then((m) => m.GroupsPage) },
-  {
-    path: 'groups/:id',
-    loadComponent: () => import('./features/groups/group-detail-page').then((m) => m.GroupDetailPage),
-  },
   { path: 'contacts', loadComponent: () => import('./features/contacts/contacts-page').then((m) => m.ContactsPage) },
   {
     path: 'categories',
     loadComponent: () => import('./features/categories/categories-page').then((m) => m.CategoriesPage),
   },
+  { path: 'tags', loadComponent: () => import('./features/tags/tags-page').then((m) => m.TagsPage) },
   { path: 'pending', loadComponent: () => import('./features/pending/pending-page').then((m) => m.PendingPage) },
   { path: 'changes', loadComponent: () => import('./features/changes/changes-page').then((m) => m.ChangesPage) },
   { path: 'activity', loadComponent: () => import('./features/activity/activity-page').then((m) => m.ActivityPage) },

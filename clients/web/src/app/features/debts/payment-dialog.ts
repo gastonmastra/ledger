@@ -23,7 +23,7 @@ export type PaymentDialogData =
   | { edit: OperationDetails };
 
 /**
- * Records money paid between me and a contact, or changes a payment. It pays our debts outside groups from the
+ * Records money paid between me and a contact, or changes a payment. It pays our debts from the
  * oldest: mutual debts cancel out first and anything paid beyond what was owed becomes a debt the other way.
  * A live preview shows which debts it pays and what is left.
  */

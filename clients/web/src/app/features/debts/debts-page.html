@@ -21,7 +21,7 @@
 
   <ui-card class="mb-6" i18n-heading="@@debts.byPerson" heading="By person" [padded]="false">
     @if (!data?.byContact?.length) {
-      <ui-empty-state i18n-message="@@debts.noBalances" message="You are even with everybody (group expenses are in Groups)." />
+      <ui-empty-state i18n-message="@@debts.evenWithAll" message="You are even with everybody." />
     } @else {
       <ui-table>
         <thead>
@@ -76,9 +76,6 @@
             <tr uiRowAction (rowOpen)="openDebt(debt)">
               <td>
                 <span class="font-medium">{{ debt.counterpartyName }}</span>
-                @if (debt.groupName) {
-                  <ui-badge class="ml-1">{{ debt.groupName }}</ui-badge>
-                }
               </td>
               <td class="text-muted">{{ debt.description }}</td>
               <td class="text-right tabular-nums" [class]="debt.status === 'Settled' ? 'text-muted' : debt.direction === 'OwedToMe' ? 'text-success' : 'text-danger'">
@@ -89,7 +86,7 @@
                 } @else {
                   <span i18n="@@debts.youOweAmount">you owe {{ debt.remaining | money: debt.currency }}</span>
                 }
-                @if (debt.isPartiallyPaid) {
+                @if (debt.status === 'Open' && debt.remaining < debt.amount) {
                   <span class="block text-xs text-muted" i18n="@@debts.ofOriginal">of {{ debt.amount | money: debt.currency }}</span>
                 }
               </td>
@@ -98,6 +95,11 @@
                   <ui-badge [tone]="debt.status === 'Open' && !debt.isSettling ? 'primary' : 'neutral'">{{ statusLabel(debt.status, debt.isSettling) }}</ui-badge>
                   @if (debt.isPartiallyPaid) {
                     <ui-badge tone="warning" i18n="@@debts.partiallyPaid">Partially paid</ui-badge>
+                  }
+                  @if (debt.offset && debt.remaining) {
+                    <ui-badge i18n="@@debts.partlyOffset" i18n-title="@@debts.offsetHint" title="Cancelled out with what was owed the other way: no money moved.">Partly cancelled out</ui-badge>
+                  } @else if (debt.offset) {
+                    <ui-badge i18n="@@debts.offset" i18n-title="@@debts.offsetHint" title="Cancelled out with what was owed the other way: no money moved.">Cancelled out</ui-badge>
                   }
                   @if (debt.pendingChange) {
                     <ui-badge tone="warning" i18n="@@operations.changePending">Change pending</ui-badge>

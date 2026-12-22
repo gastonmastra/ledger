@@ -7,7 +7,7 @@ import { Badge, Button, DialogLayout, Icon, MoneyPipe } from '../../ui';
 import { amountClass } from '../shared/amount';
 
 /** What the user chose in the detail: the page runs it with its usual handlers. */
-export type TransactionAction = 'edit' | 'delete' | 'operation' | 'history';
+export type TransactionAction = 'edit' | 'tags' | 'delete' | 'operation' | 'history';
 
 export interface TransactionDetailData {
   transaction: Transaction;
@@ -51,6 +51,16 @@ export interface TransactionDetailData {
             }
           </ul>
         </section>
+        @if (t.tags.length) {
+          <section>
+            <h3 class="mb-2 font-semibold" i18n="@@tags.title">Tags</h3>
+            <p class="flex flex-wrap gap-1">
+              @for (tag of t.tags; track tag.id) {
+                <ui-badge>{{ tag.name }}</ui-badge>
+              }
+            </p>
+          </section>
+        }
         @if (data.isDebtOperation) {
           <p class="text-xs text-muted" i18n="@@transactions.openOperationHint">Loans, splits and settlements are changed in Debts & splits.</p>
         }
@@ -62,6 +72,11 @@ export interface TransactionDetailData {
         @if (data.isDebtOperation) {
           <button uiButton variant="secondary" type="button" (click)="ref.close('operation')">
             <ui-icon name="scale" size="sm" /><ng-container i18n="@@transactions.openOperation">Operation</ng-container>
+          </button>
+        }
+        @if (t.taggable && t.status === 'Current') {
+          <button uiButton variant="secondary" type="button" (click)="ref.close('tags')">
+            <ui-icon name="tag" size="sm" /><ng-container i18n="@@tags.title">Tags</ng-container>
           </button>
         }
         @if (t.deletable) {

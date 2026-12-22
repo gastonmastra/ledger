@@ -7,6 +7,7 @@ import { CURRENCIES, Currency, OperationDetails, SplitMethod, SplitRequest } fro
 import { splitMethodLabel } from '../../core/i18n/labels';
 import { OperationTracker } from '../../core/operations/operation-tracker';
 import { Button, DateTimeInput, DialogLayout, FormField, Icon, Input, MoneyPipe, ReasonField, nowIso } from '../../ui';
+import { TagPicker } from './tag-picker';
 
 export interface SplitPerson {
   personId: string;
@@ -15,7 +16,6 @@ export interface SplitPerson {
 }
 
 export interface SplitDialogData {
-  groupId: string | null;
   people: SplitPerson[];
   /** The split to change (a new version is recorded; linked users confirm it). */
   edit?: OperationDetails;
@@ -33,10 +33,10 @@ interface ParticipantRow {
   value: number | null;
 }
 
-/** Splits an expense among people (me, my contacts or a group's members), with any number of payers. */
+/** Splits an expense among people (me and my contacts), with any number of payers. */
 @Component({
   selector: 'app-split-dialog',
-  imports: [FormsModule, DialogLayout, FormField, Input, Button, Icon, MoneyPipe, DateTimeInput, ReasonField],
+  imports: [FormsModule, DialogLayout, FormField, Input, Button, Icon, MoneyPipe, DateTimeInput, ReasonField, TagPicker],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './split-dialog.html',
 })
@@ -74,6 +74,8 @@ export class SplitDialog {
   protected readonly occurredAt = signal(nowIso());
   protected readonly saving = signal(false);
   protected readonly reason = signal('');
+  /** My private tags (when recording; later they change from Transactions). */
+  protected readonly tagIds = signal<string[]>([]);
 
   protected readonly payers = signal<PayerRow[]>([
     { personId: this.me?.personId ?? this.data.people[0].personId, amount: null, walletId: '' },
@@ -190,13 +192,13 @@ export class SplitDialog {
     if (!this.canSave()) return;
 
     const request: SplitRequest = {
-      groupId: this.data.groupId,
       total: this.total()!,
       currency: this.currency(),
       method: this.method(),
       description: this.description().trim(),
       occurredAt: this.occurredAt(),
       categoryId: this.iParticipate() ? this.categoryId() || null : null,
+      tagIds: this.tagIds(),
       payers: this.effectivePayers().map((p) => ({
         personId: p.personId,
         amount: p.amount!,

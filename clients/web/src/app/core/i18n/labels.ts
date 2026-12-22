@@ -39,6 +39,7 @@ export function transactionKindLabel(kind: TransactionKind): string {
     InvestmentBuy: () => $localize`:@@kind.investmentBuy:Investment purchase`,
     InvestmentSell: () => $localize`:@@kind.investmentSell:Investment sale`,
     InvestmentOpening: () => $localize`:@@kind.investmentOpening:Investment already owned`,
+    GroupClosing: () => $localize`:@@kind.groupClosing:Group closed`,
   };
 
   return labels[kind]?.() ?? kind;

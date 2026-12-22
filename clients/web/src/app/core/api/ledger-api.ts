@@ -15,8 +15,6 @@ import {
   CategoryType,
   Contact,
   Currency,
-  Group,
-  GroupBalances,
   InitialDebtRequest,
   Me,
   MyDebts,
@@ -31,13 +29,13 @@ import {
   Report,
   ReviseOperationRequest,
   ReviseTransactionRequest,
-  SettleRequest,
   RecordPaymentRequest,
   PreviewPaymentRequest,
   PaymentPreview,
   DebtPayment,
   SplitRequest,
   Summary,
+  TagSummary,
   Trade,
   TradeKind,
   TradeRequest,
@@ -116,7 +114,7 @@ export class LedgerApi {
   transactions(filter: TransactionFilter): Observable<PagedResult<Transaction>> {
     let params = new HttpParams().set('page', filter.page).set('pageSize', filter.pageSize);
 
-    for (const key of ['walletId', 'categoryId', 'contactId', 'from', 'to'] as const) {
+    for (const key of ['walletId', 'categoryId', 'contactId', 'tagId', 'from', 'to'] as const) {
       const value = filter[key];
       if (value) params = params.set(key, value);
     }
@@ -147,6 +145,28 @@ export class LedgerApi {
     return this.http.get<PagedResult<TransactionActivity>>(`${this.base}/transactions/activity`, {
       params: { page, pageSize },
     });
+  }
+
+  /** Replaces the tags of a transaction (it is not a new version: tags are not part of the books). */
+  setTransactionTags(id: string, tagIds: string[]): Observable<void> {
+    return this.http.put<void>(`${this.base}/transactions/${id}/tags`, { tagIds });
+  }
+
+  // Tags
+  tags(): Observable<TagSummary[]> {
+    return this.http.get<TagSummary[]>(`${this.base}/tags`);
+  }
+
+  createTag(name: string) {
+    return this.http.post<{ id: string }>(`${this.base}/tags`, { name });
+  }
+
+  renameTag(id: string, name: string): Observable<void> {
+    return this.http.put<void>(`${this.base}/tags/${id}`, { name });
+  }
+
+  deleteTag(id: string): Observable<void> {
+    return this.http.delete<void>(`${this.base}/tags/${id}`);
   }
 
   // Settings
@@ -223,31 +243,6 @@ export class LedgerApi {
     return this.http.get<LinkPreview>(`${this.base}/debts/link-requests/${id}/preview`);
   }
 
-  // Groups
-  groups(): Observable<Group[]> {
-    return this.http.get<Group[]>(`${this.base}/groups`);
-  }
-
-  group(id: string): Observable<Group> {
-    return this.http.get<Group>(`${this.base}/groups/${id}`);
-  }
-
-  createGroup(name: string, contactIds: string[]): Observable<Group> {
-    return this.http.post<Group>(`${this.base}/groups`, { name, contactIds });
-  }
-
-  addGroupMember(groupId: string, contactId: string): Observable<Group> {
-    return this.http.post<Group>(`${this.base}/groups/${groupId}/members`, { contactId });
-  }
-
-  removeGroupMember(groupId: string, personId: string): Observable<void> {
-    return this.http.delete<void>(`${this.base}/groups/${groupId}/members/${personId}`);
-  }
-
-  groupBalances(groupId: string): Observable<GroupBalances> {
-    return this.http.get<GroupBalances>(`${this.base}/groups/${groupId}/balances`);
-  }
-
   // Debts (asynchronous operations answer 202 with an Operation)
   debts(includeSettled = false): Observable<MyDebts> {
     return this.http.get<MyDebts>(`${this.base}/debts`, { params: { includeSettled } });
@@ -271,11 +266,6 @@ export class LedgerApi {
     return this.http.post<Operation>(`${this.base}/debts/splits`, body);
   }
 
-  /** Pays one of a group's suggested payments. */
-  settle(body: SettleRequest): Observable<Operation> {
-    return this.http.post<Operation>(`${this.base}/debts/settlements`, body);
-  }
-
   /** Money paid between me and a contact: pays our debts oldest first (asynchronous). */
   recordPayment(body: RecordPaymentRequest): Observable<Operation> {
     return this.http.post<Operation>(`${this.base}/debts/payments`, body);
@@ -297,7 +287,7 @@ export class LedgerApi {
   operations(filter: OperationFilter): Observable<PagedResult<OperationDetails>> {
     let params = new HttpParams().set('page', filter.page).set('pageSize', filter.pageSize);
 
-    for (const key of ['kind', 'groupId', 'personId'] as const) {
+    for (const key of ['kind', 'personId'] as const) {
       const value = filter[key];
       if (value) params = params.set(key, value);
     }
@@ -407,4 +397,5 @@ export interface MovementBody {
   categoryId?: string | null;
   description?: string | null;
   occurredAt?: string | null;
+  tagIds?: string[];
 }
