@@ -10,6 +10,9 @@ public enum DebtDirection
     IOwe
 }
 
+/// <param name="Paid">Paid with money.</param>
+/// <param name="Cancelled">Closed without money: the creditor will not charge it.</param>
+/// <param name="CanCancel">I may cancel what is left (I am owed, or the creditor has no account).</param>
 public sealed record DebtDto(
     Guid Id,
     Guid OperationId,
@@ -28,7 +31,9 @@ public sealed record DebtDto(
     decimal Remaining = 0,
     bool IsPartiallyPaid = false,
     DateTimeOffset? OccurredAt = null,
-    decimal Offset = 0);
+    decimal Offset = 0,
+    decimal Cancelled = 0,
+    bool CanCancel = false);
 
 public sealed record CounterpartyDebtsDto(
     Guid PersonId,
@@ -61,8 +66,10 @@ internal sealed class DebtQueryHandlers(IDebtsDbContext dbContext, PeopleDirecto
         var names = await people.NamesAsync(me, cancellationToken);
         var descriptions = await DescriptionsAsync(debts, cancellationToken);
         var settling = await BeingPaidAsync(debts, cancellationToken);
+        var cancelled = await CancelledAsync(debts, cancellationToken);
+        var circle = await people.CircleAsync(me, cancellationToken);
         var dtos = debts
-            .Select(d => ToDto(d, me, names, descriptions, settling))
+            .Select(d => ToDto(d, me, names, descriptions, settling, cancelled, circle))
             .OrderByDescending(d => d.OccurredAt).ThenByDescending(d => d.CreatedAt)
             .ToList();
 
@@ -108,6 +115,21 @@ internal sealed class DebtQueryHandlers(IDebtsDbContext dbContext, PeopleDirecto
             .ToHashSet();
     }
 
+    /// <summary>How much of each debt was cancelled instead of paid.</summary>
+    private async Task<Dictionary<Guid, decimal>> CancelledAsync(IReadOnlyList<Debt> debts, CancellationToken cancellationToken)
+    {
+        var ids = debts.Where(d => d.Paid > 0).Select(d => d.Id).ToList();
+        var cancellations = dbContext.Operations
+            .Where(o => o.Kind == OperationKind.DebtCancellation && o.Status == OperationStatus.Completed)
+            .Select(o => o.Id);
+
+        return await dbContext.Payments.AsNoTracking()
+            .Where(p => ids.Contains(p.DebtId) && cancellations.Contains(p.SettlementOperationId))
+            .GroupBy(p => p.DebtId)
+            .Select(g => new { g.Key, Amount = g.Sum(p => p.Amount) })
+            .ToDictionaryAsync(x => x.Key, x => x.Amount, cancellationToken);
+    }
+
     private sealed record OperationInfo(string? Description, bool PendingChange, bool Disputed, DateTimeOffset OccurredAt);
 
     private static DebtDto ToDto(
@@ -115,10 +137,21 @@ internal sealed class DebtQueryHandlers(IDebtsDbContext dbContext, PeopleDirecto
         Guid me,
         IReadOnlyDictionary<Guid, string> names,
         IReadOnlyDictionary<Guid, OperationInfo> operations,
-        IReadOnlySet<Guid> beingPaid)
+        IReadOnlySet<Guid> beingPaid,
+        IReadOnlyDictionary<Guid, decimal> cancelledAmounts,
+        IReadOnlyDictionary<Guid, PersonInfo> circle)
     {
         var owedToMe = debt.CreditorPersonId == me;
         var counterparty = owedToMe ? debt.DebtorPersonId : debt.CreditorPersonId;
+
+        var operation = operations.GetValueOrDefault(debt.OperationId);
+        var cancelled = cancelledAmounts.GetValueOrDefault(debt.Id);
+        var paid = debt.Paid - cancelled;
+        var canCancel = debt.Status == DebtStatus.Open
+                        && !beingPaid.Contains(debt.Id)
+                        && operation is not { PendingChange: true }
+                        && circle.TryGetValue(counterparty, out var other)
+                        && (owedToMe || other.UserId is null);
 
         return new DebtDto(
             debt.Id,
@@ -130,14 +163,16 @@ internal sealed class DebtQueryHandlers(IDebtsDbContext dbContext, PeopleDirecto
             debt.Currency.ToString(),
             debt.Status,
             beingPaid.Contains(debt.Id),
-            operations.GetValueOrDefault(debt.OperationId)?.Description,
+            operation?.Description,
             debt.CreatedAt,
-            operations.GetValueOrDefault(debt.OperationId)?.PendingChange ?? false,
-            operations.GetValueOrDefault(debt.OperationId)?.Disputed ?? false,
-            debt.Paid,
+            operation?.PendingChange ?? false,
+            operation?.Disputed ?? false,
+            paid,
             debt.Status == DebtStatus.Settled ? 0 : debt.Remaining,
-            debt.IsPartiallyPaid,
-            operations.GetValueOrDefault(debt.OperationId)?.OccurredAt ?? debt.CreatedAt,
-            debt.Offset);
+            debt.IsPartiallyPaid && paid > 0,
+            operation?.OccurredAt ?? debt.CreatedAt,
+            debt.Offset,
+            cancelled,
+            canCancel);
     }
 }

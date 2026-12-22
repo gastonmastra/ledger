@@ -14,7 +14,7 @@ namespace Ledger.Modules.Debts.Application.Operations;
 /// New values for an operation. Every field of the kind is sent again (the form is prefilled).
 /// Loan: ContactId, WalletId, Amount. Existing debt: ContactId, Direction, Amount, Currency.
 /// Split: Amount (total), Currency, Method, Payers, Participants, CategoryId.
-/// Payment (settlement): Amount, WalletId.
+/// Payment (settlement): Amount, WalletId. Cancelled debt: CategoryId (the amount is what was left of the debt).
 /// The contact, wallets, category and currency belong to whoever recorded the operation: for
 /// anybody else they are kept as they were.
 /// </summary>
@@ -184,10 +184,10 @@ internal sealed class ChangeHandlers(
 
         EnsureInitiatorIsIn(operation);
 
-        if (operation.Kind == OperationKind.Settlement)
+        if (operation.ClosesDebts)
             throw new DomainException(
                 "operation.not_restorable",
-                "A deleted settlement cannot be restored: settle the debts again instead.");
+                "A deleted payment or cancellation cannot be restored: pay or cancel the debt again instead.");
 
         var newer = await dbContext.Operations.AnyAsync(
             o => o.EntryId == operation.EntryId && o.Revision > operation.Revision && o.Status != OperationStatus.Rejected,
@@ -391,8 +391,8 @@ internal sealed class ChangeHandlers(
                 debt.Supersede();
         }
 
-        // A payment: what the previous version paid is owed again (a restore never applies to settlements).
-        if (operation.Kind == OperationKind.Settlement && change.Kind != ChangeKind.Restore)
+        // A payment or a cancelled debt: what the previous version paid is owed again (a restore never applies to them).
+        if (operation.ClosesDebts && change.Kind != ChangeKind.Restore)
             await payments.ApplyAsync(operation.Id, undo: true, cancellationToken);
 
         if (replacement is not null)
@@ -403,7 +403,7 @@ internal sealed class ChangeHandlers(
             foreach (var debt in await lifecycle.DebtsOfAsync(replacement.Id, cancellationToken))
                 debt.Activate();
 
-            if (replacement.Kind == OperationKind.Settlement)
+            if (replacement.ClosesDebts)
                 await payments.ApplyAsync(replacement.Id, undo: false, cancellationToken);
 
             await lifecycle.PublishCompletedAsync(replacement, cancellationToken);
@@ -495,9 +495,9 @@ internal sealed class ChangeHandlers(
         if (paid)
             throw new DomainException(
                 "debt.settled",
-                "It was already paid (fully or partly). Change or delete those payments first, then change it.");
+                "It was already paid or cancelled (fully or partly). Change or delete those payments or the cancellation first, then change it.");
 
-        if (operation.Kind == OperationKind.Settlement
+        if (operation.ClosesDebts
             && await payments.PaymentInProgressAsync(
                 operation.FromPersonId!.Value, operation.ToPersonId!.Value, operation.Currency, operation.Id, cancellationToken))
             throw new DomainException(
@@ -602,6 +602,18 @@ internal sealed class ChangeHandlers(
                 };
             }
 
+            case OperationKind.DebtCancellation:
+                if (command.Amount is { } requested && requested != previous.Amount)
+                    throw new DomainException(
+                        "debt.cancel_amount",
+                        "The amount of a cancelled debt cannot change: delete the cancellation instead.");
+
+                return common with
+                {
+                    CategoryId = isInitiator ? command.CategoryId : previous.CategoryId,
+                    Description = command.Description ?? operation.Description
+                };
+
             default:
                 throw new ArgumentOutOfRangeException(nameof(operation));
         }
@@ -635,6 +647,7 @@ internal sealed class ChangeHandlers(
                 CategoryId = operation.CategoryId
             },
             OperationKind.Settlement => draft with { WalletId = operation.WalletId },
+            OperationKind.DebtCancellation => draft with { CategoryId = operation.CategoryId },
             _ => throw new ArgumentOutOfRangeException(nameof(operation))
         };
     }
@@ -686,6 +699,19 @@ internal sealed class ChangeHandlers(
                 return await factory.PaymentAsync(
                     initiator, other, initiatorPays, draft.Amount, currency, draft.WalletId, draft.OccurredAt,
                     draft.Description, operation.Id, cancellationToken, requireMyWallet);
+            }
+
+            case OperationKind.DebtCancellation:
+            {
+                // The same debt and amount: only the date, the text and the category can change.
+                var row = (await payments.RowsOfAsync(operation.Id, cancellationToken)).Single();
+                var debt = await dbContext.Debts.AsNoTracking().SingleAsync(d => d.Id == row.DebtId, cancellationToken);
+                var otherId = operation.FromPersonId == initiator ? operation.ToPersonId!.Value : operation.FromPersonId!.Value;
+                var other = await PersonAsync(operation, otherId, cancellationToken);
+
+                return await factory.DebtCancellationAsync(
+                    initiator, other, debt, row.Amount, draft.CategoryId, draft.OccurredAt, draft.Description,
+                    cancellationToken);
             }
 
             default:

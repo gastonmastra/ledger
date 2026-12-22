@@ -72,6 +72,18 @@ public sealed record RecordInitialDebtCommand(
     DateTimeOffset OccurredAt,
     string? Description) : ICommand<OperationDto>;
 
+/// <summary>
+/// What is left of a debt will not be paid. No wallet changes: it is an expense of whoever was owed and income of
+/// whoever owed. Only the creditor may cancel it, or the debtor when the creditor has no account.
+/// </summary>
+/// <param name="CategoryId">Mine: an expense category if I was owed, an income category if I owed.</param>
+public sealed record CancelDebtCommand(
+    Guid UserId,
+    Guid DebtId,
+    Guid? CategoryId,
+    DateTimeOffset OccurredAt,
+    string? Description) : ICommand<OperationDto>;
+
 /// <summary>Internal: the ledger answered a posting request.</summary>
 public sealed record ApplyLedgerResultCommand(Guid OperationId, bool Succeeded, string? Reason) : ICommand;
 
@@ -122,6 +134,15 @@ internal sealed class RecordPaymentValidator : AbstractValidator<RecordPaymentCo
     }
 }
 
+internal sealed class CancelDebtValidator : AbstractValidator<CancelDebtCommand>
+{
+    public CancelDebtValidator()
+    {
+        RuleFor(x => x.Description).MaximumLength(DebtOperation.DescriptionMaxLength);
+        RuleFor(x => x.OccurredAt).NotInFuture();
+    }
+}
+
 internal sealed class OperationHandlers(
     IDebtsDbContext dbContext,
     PeopleDirectory people,
@@ -134,6 +155,7 @@ internal sealed class OperationHandlers(
       ICommandHandler<RecordSplitCommand, OperationDto>,
       ICommandHandler<RecordInitialDebtCommand, OperationDto>,
       ICommandHandler<RecordPaymentCommand, OperationDto>,
+      ICommandHandler<CancelDebtCommand, OperationDto>,
       ICommandHandler<ApplyLedgerResultCommand>
 {
     public async Task<OperationDto> Handle(RecordLoanCommand command, CancellationToken cancellationToken)
@@ -174,27 +196,46 @@ internal sealed class OperationHandlers(
         var contact = await people.ContactAsync(command.UserId, command.ContactId, cancellationToken);
         var currency = Currencies.Parse(command.Currency);
 
-        if (await payments.PaymentInProgressAsync(me.PersonId, contact.PersonId, currency, null, cancellationToken))
-            throw new DomainException(
-                "payment.pending",
-                $"Another payment with {contact.Name} is being recorded or changed. Try again once it is done.");
-
-        var debtOperations = dbContext.Debts
-            .Where(d => d.GroupId == null
-                        && d.Currency == currency
-                        && d.Status == DebtStatus.Open
-                        && ((d.CreditorPersonId == me.PersonId && d.DebtorPersonId == contact.PersonId)
-                            || (d.CreditorPersonId == contact.PersonId && d.DebtorPersonId == me.PersonId)))
-            .Select(d => d.OperationId);
-
-        if (await dbContext.Operations.AnyAsync(o => debtOperations.Contains(o.Id) && o.PendingChangeId != null, cancellationToken))
-            throw new DomainException(
-                "operation.change_pending",
-                "A change of one of these debts is waiting for confirmation. Record the payment once it is answered.");
+        await EnsureNothingInProgressAsync(me, contact, currency, cancellationToken);
 
         var built = await factory.PaymentAsync(
             command.UserId, contact, command.Direction == PaymentDirection.IPaidThem, command.Amount, currency,
             command.WalletId, command.OccurredAt, command.Description, null, cancellationToken);
+
+        return await RecordAsync(built, command.UserId, cancellationToken);
+    }
+
+    public async Task<OperationDto> Handle(CancelDebtCommand command, CancellationToken cancellationToken)
+    {
+        var me = await people.MeAsync(command.UserId, cancellationToken);
+        var debt = await dbContext.Debts.AsNoTracking().SingleOrDefaultAsync(d => d.Id == command.DebtId, cancellationToken);
+
+        if (debt is null || debt.GroupId is not null || !debt.Involves(me.PersonId))
+            throw new NotFoundException("Debt", command.DebtId);
+
+        var iAmOwed = debt.CreditorPersonId == me.PersonId;
+        var otherId = iAmOwed ? debt.DebtorPersonId : debt.CreditorPersonId;
+        var circle = await people.CircleAsync(command.UserId, cancellationToken);
+
+        // Somebody who recorded a debt with me becomes my contact a moment later: let the client retry.
+        var other = circle.GetValueOrDefault(otherId)
+                    ?? throw new NotYetAvailableException("The other person is not one of your contacts yet. Try again in a moment.");
+
+        if (!iAmOwed && other.UserId is not null)
+            throw new DomainException(
+                "debt.cancel_creditor_only",
+                $"Only {other.Name} can cancel this debt, because it is owed to them.");
+
+        await EnsureNothingInProgressAsync(me, other, debt.Currency, cancellationToken);
+
+        var payable = await payments.PayableAsync(me.PersonId, other.PersonId, debt.Currency, null, cancellationToken);
+        var left = payable.Open.SingleOrDefault(d => d.DebtId == debt.Id)?.Available ?? 0;
+
+        if (left <= 0)
+            throw new DomainException("debt.nothing_to_cancel", "Nothing is left of this debt.");
+
+        var built = await factory.DebtCancellationAsync(
+            command.UserId, other, debt, left, command.CategoryId, command.OccurredAt, command.Description, cancellationToken);
 
         return await RecordAsync(built, command.UserId, cancellationToken);
     }
@@ -214,6 +255,32 @@ internal sealed class OperationHandlers(
             await lifecycle.RejectAsync(operation, command.Reason ?? "Rejected by the ledger.", cancellationToken);
 
         await dbContext.SaveChangesAsync(cancellationToken);
+    }
+
+    /// <summary>What is left of the debts between two people is only known once nothing about them is waiting.</summary>
+    private async Task EnsureNothingInProgressAsync(
+        PersonInfo me,
+        PersonInfo other,
+        Currency currency,
+        CancellationToken cancellationToken)
+    {
+        if (await payments.PaymentInProgressAsync(me.PersonId, other.PersonId, currency, null, cancellationToken))
+            throw new DomainException(
+                "payment.pending",
+                $"Another payment with {other.Name} is being recorded or changed. Try again once it is done.");
+
+        var debtOperations = dbContext.Debts
+            .Where(d => d.GroupId == null
+                        && d.Currency == currency
+                        && d.Status == DebtStatus.Open
+                        && ((d.CreditorPersonId == me.PersonId && d.DebtorPersonId == other.PersonId)
+                            || (d.CreditorPersonId == other.PersonId && d.DebtorPersonId == me.PersonId)))
+            .Select(d => d.OperationId);
+
+        if (await dbContext.Operations.AnyAsync(o => debtOperations.Contains(o.Id) && o.PendingChangeId != null, cancellationToken))
+            throw new DomainException(
+                "operation.change_pending",
+                "A change of one of these debts is waiting for confirmation. Try again once it is answered.");
     }
 
     private async Task<OperationDto> RecordAsync(
@@ -287,7 +354,7 @@ internal sealed class OperationLifecycle(
 
         // What the payment paid; its rows simply stop counting if it is refused instead. Payments of the old groups
         // have none.
-        if (operation.Kind == OperationKind.Settlement)
+        if (operation.ClosesDebts)
             await payments.ApplyAsync(operation.Id, undo: false, cancellationToken);
 
         await RebalanceAsync([operation.Id], cancellationToken);

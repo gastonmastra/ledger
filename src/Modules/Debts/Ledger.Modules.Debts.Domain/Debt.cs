@@ -25,7 +25,7 @@ public sealed class Debt
     public Guid DebtorPersonId { get; private set; }
     public decimal Amount { get; private set; }
 
-    /// <summary>Paid so far by completed payments.</summary>
+    /// <summary>Paid so far by completed payments, plus what was cancelled (<see cref="OperationKind.DebtCancellation"/>).</summary>
     public decimal Paid { get; private set; }
 
     /// <summary>Cancelled out with debts in the other direction (<see cref="DebtOffset"/>): no money moved.</summary>

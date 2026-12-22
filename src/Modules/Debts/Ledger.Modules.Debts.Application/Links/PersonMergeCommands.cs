@@ -221,7 +221,7 @@ internal sealed class PersonMergeHandlers(
 
     private async Task<IReadOnlyList<DebtPayment>> PaymentsOfAsync(IReadOnlyList<DebtOperation> operations, CancellationToken cancellationToken)
     {
-        var ids = operations.Where(o => o.Kind == OperationKind.Settlement).Select(o => o.Id).ToList();
+        var ids = operations.Where(o => o.ClosesDebts).Select(o => o.Id).ToList();
 
         return await dbContext.Payments.AsNoTracking()
             .Where(p => ids.Contains(p.SettlementOperationId))

@@ -51,10 +51,10 @@ internal static class MergeCopies
     {
         var created = CreatedPositions(operation, debts, personId);
 
-        if (operation.Kind != OperationKind.Settlement)
+        if (!operation.ClosesDebts)
             return created;
 
-        // A payment shrinks the debts it paid (fully or partly) and may create one (paid beyond what was owed).
+        // A payment (or a cancellation) shrinks the debts it paid (fully or partly) and may create one (paid beyond what was owed).
         var byId = debts.ToDictionary(d => d.Id);
 
         return payments
