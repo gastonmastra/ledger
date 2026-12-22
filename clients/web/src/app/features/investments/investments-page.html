@@ -45,11 +45,11 @@
       <thead>
         <tr>
           <th i18n="@@trade.asset">Asset</th>
-          <th class="text-right" i18n="@@trade.quantity">Quantity</th>
-          <th class="text-right" i18n="@@investments.avgCost">Average cost</th>
-          <th class="text-right" i18n="@@investments.price">Valued at</th>
+          <th class="hidden text-right md:table-cell" i18n="@@trade.quantity">Quantity</th>
+          <th class="hidden text-right md:table-cell" i18n="@@investments.avgCost">Average cost</th>
+          <th class="hidden text-right md:table-cell" i18n="@@investments.price">Valued at</th>
           <th class="text-right" i18n="@@investments.value">Market value</th>
-          <th class="text-right" i18n="@@investments.unrealized">Unrealized gain</th>
+          <th class="hidden text-right md:table-cell" i18n="@@investments.unrealized">Unrealized gain</th>
           <th><span class="sr-only" i18n="@@ui.actions">Actions</span></th>
         </tr>
       </thead>
@@ -72,10 +72,16 @@
                   <ui-badge i18n="@@walletStatus.archived">Archived</ui-badge>
                 }
               </div>
+              <!-- Phones: the hidden columns go under the asset and its value; the rest is in the detail pop-up. -->
+              @if (asset.quantity > 0) {
+                <div class="mt-0.5 text-xs tabular-nums text-muted md:hidden">
+                  {{ asset.quantity | quantity }} × {{ asset.valuationPrice | price: asset.currency }}
+                </div>
+              }
             </td>
-            <td class="text-right tabular-nums">{{ asset.quantity | quantity }}</td>
-            <td class="text-right tabular-nums">{{ asset.averageCost | price: asset.currency }}</td>
-            <td class="text-right tabular-nums">
+            <td class="hidden text-right tabular-nums md:table-cell">{{ asset.quantity | quantity }}</td>
+            <td class="hidden text-right tabular-nums md:table-cell">{{ asset.averageCost | price: asset.currency }}</td>
+            <td class="hidden text-right tabular-nums md:table-cell">
               @if (asset.valuationSource) {
                 <span [attr.title]="valuationLabel(asset.valuationSource)">{{ asset.valuationPrice | price: asset.currency }}</span>
                 @if (asset.valuationSource !== 'Sell') {
@@ -83,8 +89,15 @@
                 }
               }
             </td>
-            <td class="text-right font-medium tabular-nums">{{ asset.marketValue | money: asset.currency }}</td>
-            <td class="text-right tabular-nums" [class]="amountClass(asset.unrealizedGain)">
+            <td class="text-right tabular-nums">
+              <div class="font-medium">{{ asset.marketValue | money: asset.currency }}</div>
+              @if (asset.quantity > 0) {
+                <div class="text-xs md:hidden" [class]="amountClass(asset.unrealizedGain)">
+                  {{ asset.unrealizedGain | money: asset.currency: true }}
+                </div>
+              }
+            </td>
+            <td class="hidden text-right tabular-nums md:table-cell" [class]="amountClass(asset.unrealizedGain)">
               @if (asset.quantity > 0) {
                 {{ asset.unrealizedGain | money: asset.currency: true }}
               }
