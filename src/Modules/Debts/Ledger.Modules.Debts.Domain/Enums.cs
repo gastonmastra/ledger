@@ -6,7 +6,9 @@ public enum OperationKind
     Split,
     Settlement,
     /// <summary>A debt that already existed before using Ledger.</summary>
-    InitialDebt
+    InitialDebt,
+    /// <summary>What was left of a debt will not be paid: no money moves, it is an expense of the creditor.</summary>
+    DebtCancellation
 }
 
 public enum InitialDebtDirection

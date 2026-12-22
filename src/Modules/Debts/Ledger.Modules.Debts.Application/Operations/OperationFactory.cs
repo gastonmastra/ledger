@@ -16,12 +16,12 @@ internal sealed record BuiltOperation(
     /// <summary>Registered users whose books the operation touches.</summary>
     public IReadOnlySet<Guid> RegisteredUserIds => LedgerLegs.RegisteredUsers(Operation, People);
 
-    /// <summary>Payments only: how much of each debt it pays.</summary>
+    /// <summary>Payments and cancelled debts: how much of each debt it closes.</summary>
     public IReadOnlyList<DebtPayment> Payments { get; init; } = [];
 }
 
 /// <summary>
-/// Builds loans, existing debts, splits and settlements, always from the point of view of the user
+/// Builds loans, existing debts, splits, settlements and cancelled debts, always from the point of view of the user
 /// who first recorded them (the initiator): their contacts, wallets and categories. Used both to
 /// record a new operation and to build a new version of an existing one.
 /// </summary>
@@ -213,6 +213,42 @@ internal sealed class OperationFactory(IDebtsDbContext dbContext, PeopleDirector
         var legs = LedgerLegs.ForPayment(settlement, payable.Open, allocation, payer, payee, initiatorUserId, wallet);
 
         return new BuiltOperation(settlement, extra, legs, People(me, other)) { Payments = rows };
+    }
+
+    /// <summary>
+    /// Cancels <paramref name="amount"/> of a debt between the initiator and <paramref name="other"/> (what was left of
+    /// it when it was cancelled): nobody pays it and no wallet changes.
+    /// </summary>
+    public async Task<BuiltOperation> DebtCancellationAsync(
+        Guid initiatorUserId,
+        PersonInfo other,
+        Debt debt,
+        decimal amount,
+        Guid? categoryId,
+        DateTimeOffset occurredAt,
+        string? description,
+        CancellationToken cancellationToken)
+    {
+        var me = await people.MeAsync(initiatorUserId, cancellationToken);
+        var creditor = debt.CreditorPersonId == me.PersonId ? me : other;
+        var debtor = creditor == me ? other : me;
+
+        var cancellation = DebtOperation.DebtCancellation(
+            initiatorUserId,
+            creditor.PersonId,
+            debtor.PersonId,
+            amount,
+            debt.Currency,
+            categoryId,
+            occurredAt,
+            // Also shown in a linked contact's books, so the default text names both sides.
+            string.IsNullOrWhiteSpace(description) ? $"{creditor.Name} cancelled a debt of {debtor.Name}" : description);
+
+        return new BuiltOperation(
+            cancellation, [], LedgerLegs.ForDebtCancellation(cancellation, creditor, debtor), People(me, other))
+        {
+            Payments = [DebtPayment.Create(cancellation.Id, debt.Id, amount)]
+        };
     }
 
     /// <summary>Everybody the operation may involve, as the initiator knows them.</summary>

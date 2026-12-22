@@ -133,6 +133,36 @@ internal static class LedgerLegs
         return legs;
     }
 
+    /// <summary>
+    /// A debt that will not be paid: no money moves. The creditor loses what they were owed (an expense) and the
+    /// debtor no longer owes it (income).
+    /// </summary>
+    public static IReadOnlyList<LedgerLeg> ForDebtCancellation(DebtOperation cancellation, PersonInfo creditor, PersonInfo debtor)
+    {
+        var amount = cancellation.Total;
+        var legs = new List<LedgerLeg>();
+
+        // The category belongs to whoever recorded it; for the other person it is uncategorized.
+        Guid? CategoryOf(Guid userId) => userId == cancellation.InitiatorUserId ? cancellation.CategoryId : null;
+
+        if (creditor.UserId is { } creditorUserId)
+        {
+            legs.Add(new LedgerLeg(
+                creditorUserId, null, CategoryOf(creditorUserId), 0, amount,
+                [new LedgerPosition(debtor.PersonId, PositionSides.Receivable, -amount)]));
+        }
+
+        if (debtor.UserId is { } debtorUserId)
+        {
+            legs.Add(new LedgerLeg(
+                debtorUserId, null, CategoryOf(debtorUserId), 0, 0,
+                [new LedgerPosition(creditor.PersonId, PositionSides.Payable, amount)],
+                IncomeAmount: amount));
+        }
+
+        return legs;
+    }
+
     private static void AddSplitLeg(
         List<LedgerLeg> legs,
         DebtOperation split,

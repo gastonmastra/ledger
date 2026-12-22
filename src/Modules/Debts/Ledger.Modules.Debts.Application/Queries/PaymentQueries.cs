@@ -7,7 +7,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Ledger.Modules.Debts.Application.Queries;
 
-/// <summary>A payment that paid (part of) a debt.</summary>
+/// <summary>A payment that paid (part of) a debt, or its cancellation (<c>Kind</c>).</summary>
 /// <param name="EntryId">The payment as a logical operation (its versions share it).</param>
 public sealed record DebtPaymentDto(
     Guid SettlementOperationId,
@@ -15,7 +15,8 @@ public sealed record DebtPaymentDto(
     OperationStatus Status,
     DateTimeOffset OccurredAt,
     string? Description,
-    decimal Amount);
+    decimal Amount,
+    OperationKind Kind = OperationKind.Settlement);
 
 /// <summary>The payments (current ones; Pending while they are being recorded) that paid a debt, oldest first.</summary>
 public sealed record GetDebtPaymentsQuery(Guid UserId, Guid DebtId) : IQuery<IReadOnlyList<DebtPaymentDto>>;
@@ -81,7 +82,7 @@ internal sealed class PaymentQueryHandlers(IDebtsDbContext dbContext, PeopleDire
             .Select(r =>
             {
                 var s = settlements[r.SettlementOperationId];
-                return new DebtPaymentDto(s.Id, s.EntryId, s.Status, s.OccurredAt, s.Description, r.Amount);
+                return new DebtPaymentDto(s.Id, s.EntryId, s.Status, s.OccurredAt, s.Description, r.Amount, s.Kind);
             })
             .OrderBy(p => p.OccurredAt)
             .ToList();

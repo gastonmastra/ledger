@@ -37,7 +37,7 @@ public sealed record PendingChangeDto(
 /// <param name="Direction">Existing debts: whether the viewer owes or is owed.</param>
 /// <param name="BlockedReason">Why it cannot be edited or deleted now (an error code), if so.</param>
 /// <param name="SettlementOperationIds">Settlements (payments) to change or undo before changing it.</param>
-/// <param name="Allocations">Payments: the debts it paid and how much of each.</param>
+/// <param name="Allocations">Payments and cancelled debts: the debts it closed and how much of each.</param>
 /// <param name="ExtraAmount">Payments: what it paid beyond what was owed (a debt of the payee to the payer).</param>
 public sealed record OperationDetailsDto(
     Guid Id,
@@ -321,7 +321,7 @@ internal sealed class OperationQueryHandlers(IDebtsDbContext dbContext, PeopleDi
         return operations.Select(o =>
         {
             var mine = o.InitiatorUserId == me;
-            var counterparty = o.Kind is OperationKind.Loan or OperationKind.InitialDebt or OperationKind.Settlement && o.GroupId is null
+            var counterparty = o.Kind is OperationKind.Loan or OperationKind.InitialDebt or OperationKind.DebtCancellation or OperationKind.Settlement && o.GroupId is null
                 ? o.FromPersonId == me ? o.ToPersonId : o.ToPersonId == me ? o.FromPersonId : null
                 : null;
 
@@ -345,7 +345,7 @@ internal sealed class OperationQueryHandlers(IDebtsDbContext dbContext, PeopleDi
 
             List<PaymentAllocationDto>? allocations = null;
 
-            if (o.Kind == OperationKind.Settlement && o.GroupId is null)
+            if (o.ClosesDebts && o.GroupId is null)
             {
                 allocations = rows
                     .Where(r => r.SettlementOperationId == o.Id && paidDebts.ContainsKey(r.DebtId))
@@ -424,7 +424,7 @@ internal sealed class OperationQueryHandlers(IDebtsDbContext dbContext, PeopleDi
                 isCurrent && blocked is null && !o.IsBetweenOthers,
                 isCurrent && blocked is null,
                 o.Status == OperationStatus.Deleted && isLatest && blocked is null && !o.IsBetweenOthers
-                    && o.Kind != OperationKind.Settlement,
+                    && !o.ClosesDebts,
                 blocked,
                 settlements,
                 allocations,

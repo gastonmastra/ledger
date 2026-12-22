@@ -41,7 +41,7 @@ public sealed record RecordInitialDebtRequest(
 /// New values of a loan, existing debt, split or settlement (every field of its kind is sent again)
 /// and why it changes. Loan: contactId, walletId, amount. Existing debt: contactId, direction,
 /// amount, currency. Split: amount (total), currency, method, payers, participants, categoryId.
-/// Payment: amount, walletId (only whoever recorded it can change the amount).
+/// Payment: amount, walletId (only whoever recorded it can change the amount). Cancelled debt: categoryId.
 /// Only whoever recorded it can change the contact, wallets, category or currency.
 /// </summary>
 public sealed record ReviseOperationRequest(
@@ -69,6 +69,12 @@ public sealed record RecordPaymentRequest(
     PaymentDirection Direction,
     decimal Amount,
     Guid WalletId,
+    DateTimeOffset? OccurredAt = null,
+    string? Description = null);
+
+/// <summary>What is left of a debt will not be paid. CategoryId: expense if I was owed, income if I owed.</summary>
+public sealed record CancelDebtRequest(
+    Guid? CategoryId = null,
     DateTimeOffset? OccurredAt = null,
     string? Description = null);
 
@@ -136,9 +142,16 @@ public static class DebtsEndpoints
                     ct)))
             .WithSummary("What a payment (or an edit of one) would pay, without recording it");
 
+        debts.MapPost("/{id:guid}/cancel", async (Guid id, CancelDebtRequest request, ICurrentUser user, ISender sender, CancellationToken ct) =>
+                Accepted(await sender.Send(
+                    new CancelDebtCommand(
+                        user.UserId, id, request.CategoryId, request.OccurredAt ?? DateTimeOffset.UtcNow, request.Description),
+                    ct)))
+            .WithSummary("Cancel what is left of a debt: no wallet changes; an expense of the creditor and income of the debtor (asynchronous)");
+
         debts.MapGet("/{id:guid}/payments", async (Guid id, ICurrentUser user, ISender sender, CancellationToken ct) =>
                 Results.Ok(await sender.Send(new GetDebtPaymentsQuery(user.UserId, id), ct)))
-            .WithSummary("The payments that paid (part of) a debt, oldest first");
+            .WithSummary("The payments that paid (part of) a debt and its cancellation, oldest first");
 
         debts.MapGet("/operations", async (
                 OperationKind? kind,

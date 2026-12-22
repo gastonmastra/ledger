@@ -48,7 +48,8 @@ internal sealed class PaymentBook(IDebtsDbContext dbContext)
 
         // Reserved by payments still being recorded.
         var pendingIds = dbContext.Operations
-            .Where(o => o.Status == OperationStatus.Pending && o.Kind == OperationKind.Settlement)
+            .Where(o => o.Status == OperationStatus.Pending
+                        && (o.Kind == OperationKind.Settlement || o.Kind == OperationKind.DebtCancellation))
             .Select(o => o.Id);
 
         var reserved = await dbContext.Payments.AsNoTracking()
@@ -154,10 +155,10 @@ internal sealed class PaymentBook(IDebtsDbContext dbContext)
             cancellationToken);
     }
 
-    /// <summary>A payment between the two people is being recorded or changed.</summary>
+    /// <summary>A payment between the two people (or a cancellation of a debt) is being recorded or changed.</summary>
     public async Task<bool> PaymentInProgressAsync(Guid personA, Guid personB, Currency currency, Guid? exceptOperationId, CancellationToken cancellationToken)
         => await dbContext.Operations.AnyAsync(
-            o => o.Kind == OperationKind.Settlement
+            o => (o.Kind == OperationKind.Settlement || o.Kind == OperationKind.DebtCancellation)
                  && o.GroupId == null
                  && o.Currency == currency
                  && o.Id != exceptOperationId

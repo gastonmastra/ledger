@@ -54,16 +54,19 @@ public sealed class DebtOperation
     /// <summary>Settlement only: the initiator's wallet the money came from or went to.</summary>
     public Guid? WalletId { get; private set; }
 
-    /// <summary>Split only: the initiator's expense category.</summary>
+    /// <summary>
+    /// Split: the initiator's expense category. Cancelled debt: the initiator's expense category (they were owed) or
+    /// income category (they owed).
+    /// </summary>
     public Guid? CategoryId { get; private set; }
 
     /// <summary>Settlement only.</summary>
     public SettlementScope? Scope { get; private set; }
 
-    /// <summary>Settlement: who pays. Loan: the lender.</summary>
+    /// <summary>Settlement: who pays. Loan: the lender. Cancelled debt: the debtor.</summary>
     public Guid? FromPersonId { get; private set; }
 
-    /// <summary>Settlement: who receives. Loan: the borrower.</summary>
+    /// <summary>Settlement: who receives. Loan: the borrower. Cancelled debt: the creditor.</summary>
     public Guid? ToPersonId { get; private set; }
 
     public string? RejectionReason { get; private set; }
@@ -182,6 +185,36 @@ public sealed class DebtOperation
 
         return operation;
     }
+
+    /// <summary>
+    /// What is left of a debt will not be paid. No money moves: the creditor loses it (an expense) and the debtor
+    /// gains it (income).
+    /// </summary>
+    public static DebtOperation DebtCancellation(
+        Guid initiatorUserId,
+        Guid creditorPersonId,
+        Guid debtorPersonId,
+        decimal amount,
+        Currency currency,
+        Guid? categoryId,
+        DateTimeOffset occurredAt,
+        string? description)
+    {
+        Money.EnsurePositive(amount);
+
+        if (creditorPersonId == debtorPersonId)
+            throw new DomainException("debt.self", "A person cannot owe money to themselves.");
+
+        var operation = New(OperationKind.DebtCancellation, initiatorUserId, currency, amount, occurredAt, description);
+        operation.FromPersonId = debtorPersonId;
+        operation.ToPersonId = creditorPersonId;
+        operation.CategoryId = categoryId;
+
+        return operation;
+    }
+
+    /// <summary>True when it closes (part of) other debts, with <see cref="DebtPayment"/> rows.</summary>
+    public bool ClosesDebts => Kind is OperationKind.Settlement or OperationKind.DebtCancellation;
 
     /// <summary>True for the version that counts (not replaced, not deleted, not refused).</summary>
     public bool IsCurrent => Status is OperationStatus.Pending or OperationStatus.Completed;

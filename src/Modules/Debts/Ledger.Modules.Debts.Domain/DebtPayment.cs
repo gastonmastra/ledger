@@ -3,7 +3,8 @@ using Ledger.BuildingBlocks.Domain;
 namespace Ledger.Modules.Debts.Domain;
 
 /// <summary>
-/// How much of one debt a settlement (a payment between two people) paid. A debt can be paid by several.
+/// How much of one debt a settlement (a payment between two people) paid, or a cancellation closed without money.
+/// A debt can have several.
 /// Rows are never deleted: they count while their settlement is the current version (Completed),
 /// are a reservation while it is Pending, and are history once it is replaced, deleted or refused.
 /// </summary>
