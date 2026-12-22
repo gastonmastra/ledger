@@ -51,6 +51,7 @@ public sealed record LedgerLeg(
 /// user involved, atomically. Answered with <see cref="LedgerPostingCompleted"/> or
 /// <see cref="LedgerPostingRejected"/>.
 /// </summary>
+/// <param name="InitiatorTagIds">Tags the initiator puts on it in their own books (nobody else gets them).</param>
 public sealed record LedgerPostingRequested(
     Guid OperationId,
     string Kind,
@@ -58,7 +59,8 @@ public sealed record LedgerPostingRequested(
     string? Description,
     string Currency,
     Guid InitiatorUserId,
-    IReadOnlyList<LedgerLeg> Legs);
+    IReadOnlyList<LedgerLeg> Legs,
+    IReadOnlyList<Guid>? InitiatorTagIds = null);
 
 public static class LedgerPostingKinds
 {

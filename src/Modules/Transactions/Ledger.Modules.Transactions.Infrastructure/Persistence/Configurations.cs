@@ -201,3 +201,26 @@ internal sealed class BooksLockConfiguration : IEntityTypeConfiguration<BooksLoc
         builder.Property(x => x.UpdatedAt).IsRequired();
     }
 }
+
+internal sealed class TagConfiguration : IEntityTypeConfiguration<Tag>, IEntityTypeConfiguration<EntryTag>
+{
+    public void Configure(EntityTypeBuilder<Tag> builder)
+    {
+        builder.ToTable("tags");
+        builder.HasKey(x => x.Id);
+        builder.Property(x => x.Name).HasMaxLength(Tag.NameMaxLength).IsRequired();
+        builder.HasIndex(x => new { x.OwnerId, x.Name }).IsUnique();
+    }
+
+    public void Configure(EntityTypeBuilder<EntryTag> builder)
+    {
+        builder.ToTable("entry_tags");
+        builder.HasKey(x => new { x.EntryId, x.TagId });
+
+        builder.Property(x => x.EntryId)
+            .HasConversion(id => id.Value, value => new TransactionId(value));
+
+        builder.HasOne<Tag>().WithMany().HasForeignKey(x => x.TagId).OnDelete(DeleteBehavior.Cascade);
+        builder.HasIndex(x => x.TagId);
+    }
+}

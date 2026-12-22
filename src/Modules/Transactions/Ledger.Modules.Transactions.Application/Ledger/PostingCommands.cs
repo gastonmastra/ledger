@@ -26,7 +26,8 @@ internal readonly record struct PostingContext(Guid OperationId, DateTimeOffset 
 internal sealed class PostingHandlers(
     ITransactionsDbContext dbContext,
     AccountResolver accounts,
-    LedgerWriter writer)
+    LedgerWriter writer,
+    TagBook tags)
     : ICommandHandler<PostOpeningBalanceCommand>,
       ICommandHandler<PostDebtOperationCommand, LedgerPostingResult>,
       ICommandHandler<ReviseDebtOperationCommand, LedgerPostingResult>,
@@ -89,6 +90,12 @@ internal sealed class PostingHandlers(
 
                 foreach (var leg in request.Legs)
                     transactions.Add(await BuildLegAsync(context, leg, kind, currency, cancellationToken));
+
+                // Tags are private: only the books of whoever recorded it get them.
+                if (request.InitiatorTagIds is { Count: > 0 } tagIds
+                    && EntryTag.TaggableKinds.Contains(kind)
+                    && transactions.SingleOrDefault(t => t.OwnerId == request.InitiatorUserId) is { } mine)
+                    await tags.AddExistingAsync(mine, tagIds, cancellationToken);
 
                 await writer.WriteAsync(transactions, cancellationToken);
 

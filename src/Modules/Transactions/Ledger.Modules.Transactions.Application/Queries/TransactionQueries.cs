@@ -30,7 +30,9 @@ public sealed record TransactionDto(
     string? ChangeReason,
     bool Editable,
     bool Deletable,
-    IReadOnlyList<PostingDto> Postings);
+    IReadOnlyList<PostingDto> Postings,
+    IReadOnlyList<TagDto> Tags,
+    bool Taggable);
 
 /// <param name="IncludeHistory">Also list changed and deleted versions and their reversals.</param>
 public sealed record GetTransactionsQuery(
@@ -42,7 +44,8 @@ public sealed record GetTransactionsQuery(
     DateTimeOffset? To = null,
     Guid? ContactId = null,
     Guid? CategoryId = null,
-    bool IncludeHistory = false) : IQuery<PagedResult<TransactionDto>>;
+    bool IncludeHistory = false,
+    Guid? TagId = null) : IQuery<PagedResult<TransactionDto>>;
 
 public sealed record GetTransactionQuery(Guid UserId, Guid TransactionId) : IQuery<TransactionDto>;
 
@@ -90,6 +93,12 @@ internal sealed class TransactionQueryHandlers(ITransactionsDbContext dbContext,
         {
             var categoryAccountId = new AccountId(categoryId);
             transactions = transactions.Where(t => t.Postings.Any(p => p.AccountId == categoryAccountId));
+        }
+
+        if (query.TagId is { } tagId)
+        {
+            var entryIds = dbContext.EntryTags.Where(e => e.TagId == tagId).Select(e => e.EntryId);
+            transactions = transactions.Where(t => entryIds.Contains(t.EntryId));
         }
 
         if (query.ContactId is { } contactId)
@@ -170,6 +179,16 @@ internal sealed class TransactionMapper(ITransactionsDbContext dbContext)
             .Where(t => reversalIds.Contains(t.Id))
             .ToDictionaryAsync(t => t.Id, t => t.ChangeAction, cancellationToken);
 
+        var entryIds = transactions.Select(t => t.EntryId).Distinct().ToList();
+        var tags = (await (
+                    from e in dbContext.EntryTags
+                    join tag in dbContext.Tags on e.TagId equals tag.Id
+                    where entryIds.Contains(e.EntryId)
+                    orderby tag.Name
+                    select new { e.EntryId, Tag = new TagDto(tag.Id, tag.Name) })
+                .ToListAsync(cancellationToken))
+            .ToLookup(x => x.EntryId, x => x.Tag);
+
         return transactions
             .Select(t => new TransactionDto(
                 t.Id.Value,
@@ -204,7 +223,9 @@ internal sealed class TransactionMapper(ITransactionsDbContext dbContext)
                             counterpartyName,
                             account?.Purpose == LedgerAccountPurpose.Category ? account.ReferenceId : null);
                     })
-                    .ToList()))
+                    .ToList(),
+                tags[t.EntryId].ToList(),
+                EntryTag.TaggableKinds.Contains(t.Kind)))
             .ToList();
     }
 

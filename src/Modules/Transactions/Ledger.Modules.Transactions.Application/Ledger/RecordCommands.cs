@@ -11,7 +11,8 @@ public sealed record RecordIncomeCommand(
     Guid? CategoryId,
     decimal Amount,
     DateTimeOffset OccurredAt,
-    string? Description) : ICommand<Guid>;
+    string? Description,
+    IReadOnlyList<Guid>? TagIds = null) : ICommand<Guid>;
 
 public sealed record RecordExpenseCommand(
     Guid UserId,
@@ -19,7 +20,8 @@ public sealed record RecordExpenseCommand(
     Guid? CategoryId,
     decimal Amount,
     DateTimeOffset OccurredAt,
-    string? Description) : ICommand<Guid>;
+    string? Description,
+    IReadOnlyList<Guid>? TagIds = null) : ICommand<Guid>;
 
 /// <param name="ReceivedAmount">Required when the wallets have different currencies: the amount
 /// that arrived to the destination wallet (implies the exchange rate).</param>
@@ -68,7 +70,8 @@ internal sealed class TransferValidator : AbstractValidator<TransferCommand>
 internal sealed class RecordHandlers(
     ITransactionsDbContext dbContext,
     MovementFactory movements,
-    LedgerWriter writer)
+    LedgerWriter writer,
+    TagBook tags)
     : ICommandHandler<RecordIncomeCommand, Guid>,
       ICommandHandler<RecordExpenseCommand, Guid>,
       ICommandHandler<TransferCommand, Guid>
@@ -78,14 +81,16 @@ internal sealed class RecordHandlers(
             await movements.IncomeAsync(
                 command.UserId, command.WalletId, command.CategoryId, command.Amount, command.OccurredAt,
                 command.Description, cancellationToken),
-            cancellationToken);
+            cancellationToken,
+            command.TagIds);
 
     public async Task<Guid> Handle(RecordExpenseCommand command, CancellationToken cancellationToken)
         => await WriteAsync(
             await movements.ExpenseAsync(
                 command.UserId, command.WalletId, command.CategoryId, command.Amount, command.OccurredAt,
                 command.Description, cancellationToken),
-            cancellationToken);
+            cancellationToken,
+            command.TagIds);
 
     public async Task<Guid> Handle(TransferCommand command, CancellationToken cancellationToken)
         => await WriteAsync(
@@ -94,9 +99,18 @@ internal sealed class RecordHandlers(
                 command.OccurredAt, command.Description, cancellationToken),
             cancellationToken);
 
-    private Task<Guid> WriteAsync(Transaction transaction, CancellationToken cancellationToken)
+    private Task<Guid> WriteAsync(
+        Transaction transaction,
+        CancellationToken cancellationToken,
+        IReadOnlyList<Guid>? tagIds = null)
         => dbContext.InTransactionAsync(async () =>
         {
+            if (tagIds is { Count: > 0 })
+            {
+                await tags.EnsureOwnedAsync(transaction.OwnerId, tagIds, cancellationToken);
+                tags.Add(transaction, tagIds);
+            }
+
             await writer.WriteAsync([transaction], cancellationToken);
             return transaction.Id.Value;
         }, cancellationToken);

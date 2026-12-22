@@ -12,6 +12,8 @@ public interface ITransactionsDbContext
     DbSet<PendingWalletAssignment> PendingWalletAssignments { get; }
     DbSet<Counterparty> Counterparties { get; }
     DbSet<BooksLock> BooksLocks { get; }
+    DbSet<Tag> Tags { get; }
+    DbSet<EntryTag> EntryTags { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken);
 

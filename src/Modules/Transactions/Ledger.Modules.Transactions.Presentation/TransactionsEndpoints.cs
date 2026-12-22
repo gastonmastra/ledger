@@ -1,4 +1,5 @@
 using Ledger.BuildingBlocks.Application;
+using Ledger.Modules.Transactions.Application;
 using Ledger.Modules.Transactions.Application.Ledger;
 using Ledger.Modules.Transactions.Application.Queries;
 using MediatR;
@@ -14,14 +15,16 @@ public sealed record RecordIncomeRequest(
     decimal Amount,
     Guid? CategoryId = null,
     DateTimeOffset? OccurredAt = null,
-    string? Description = null);
+    string? Description = null,
+    IReadOnlyList<Guid>? TagIds = null);
 
 public sealed record RecordExpenseRequest(
     Guid WalletId,
     decimal Amount,
     Guid? CategoryId = null,
     DateTimeOffset? OccurredAt = null,
-    string? Description = null);
+    string? Description = null,
+    IReadOnlyList<Guid>? TagIds = null);
 
 public sealed record TransferRequest(
     Guid FromWalletId,
@@ -46,6 +49,11 @@ public sealed record ReviseTransactionRequest(
     decimal? ReceivedAmount = null,
     Guid? CategoryId = null,
     string? Description = null);
+
+public sealed record TagRequest(string Name);
+
+/// <summary>Every tag the transaction must have (empty: none).</summary>
+public sealed record SetTagsRequest(IReadOnlyList<Guid> TagIds);
 
 public sealed record ReasonRequest(string Reason);
 
@@ -74,6 +82,7 @@ public static class TransactionsEndpoints
                 DateTimeOffset? to,
                 Guid? contactId,
                 Guid? categoryId,
+                Guid? tagId,
                 bool? includeHistory,
                 ICurrentUser user,
                 ISender sender,
@@ -81,7 +90,7 @@ public static class TransactionsEndpoints
                 Results.Ok(await sender.Send(
                     new GetTransactionsQuery(
                         user.UserId, page ?? 1, pageSize ?? 20, walletId, from, to, contactId, categoryId,
-                        includeHistory ?? false),
+                        includeHistory ?? false, tagId),
                     ct)))
             .WithSummary("List my transactions, newest first, with optional filters (includeHistory: also changed, deleted and reversal entries)");
 
@@ -109,6 +118,13 @@ public static class TransactionsEndpoints
             })
             .WithSummary("Correct an income, expense or transfer: the current version is reversed and the corrected one recorded");
 
+        transactions.MapPut("/{id:guid}/tags", async (Guid id, SetTagsRequest request, ICurrentUser user, ISender sender, CancellationToken ct) =>
+            {
+                await sender.Send(new SetTransactionTagsCommand(user.UserId, id, request.TagIds), ct);
+                return Results.NoContent();
+            })
+            .WithSummary("Replace the tags of an income, expense or split (only I see them; no confirmation needed)");
+
         transactions.MapDelete("/{id:guid}", async (Guid id, [FromBody] ReasonRequest request, ICurrentUser user, ISender sender, CancellationToken ct) =>
             {
                 await sender.Send(new DeleteTransactionCommand(user.UserId, id, request.Reason), ct);
@@ -128,7 +144,7 @@ public static class TransactionsEndpoints
                 var id = await sender.Send(
                     new RecordIncomeCommand(
                         user.UserId, request.WalletId, request.CategoryId, request.Amount,
-                        request.OccurredAt ?? DateTimeOffset.UtcNow, request.Description),
+                        request.OccurredAt ?? DateTimeOffset.UtcNow, request.Description, request.TagIds),
                     ct);
 
                 return Results.Created($"/api/transactions/{id}", new { id });
@@ -140,7 +156,7 @@ public static class TransactionsEndpoints
                 var id = await sender.Send(
                     new RecordExpenseCommand(
                         user.UserId, request.WalletId, request.CategoryId, request.Amount,
-                        request.OccurredAt ?? DateTimeOffset.UtcNow, request.Description),
+                        request.OccurredAt ?? DateTimeOffset.UtcNow, request.Description, request.TagIds),
                     ct);
 
                 return Results.Created($"/api/transactions/{id}", new { id });
@@ -186,6 +202,36 @@ public static class TransactionsEndpoints
                 return Results.Created($"/api/transactions/{id}", new { id });
             })
             .WithSummary("Set a wallet to its real balance; the difference is recorded as a balance adjustment");
+
+        var tags = endpoints
+            .MapGroup("/api/tags")
+            .WithTags("Tags")
+            .RequireAuthorization();
+
+        tags.MapGet("/", async (ICurrentUser user, ISender sender, CancellationToken ct) =>
+                Results.Ok(await sender.Send(new GetTagsQuery(user.UserId), ct)))
+            .WithSummary("My tags with what I earned and spent in each, per currency");
+
+        tags.MapPost("/", async (TagRequest request, ICurrentUser user, ISender sender, CancellationToken ct) =>
+            {
+                var id = await sender.Send(new CreateTagCommand(user.UserId, request.Name), ct);
+                return Results.Created($"/api/tags/{id}", new { id });
+            })
+            .WithSummary("Create a tag (e.g. a trip)");
+
+        tags.MapPut("/{id:guid}", async (Guid id, TagRequest request, ICurrentUser user, ISender sender, CancellationToken ct) =>
+            {
+                await sender.Send(new RenameTagCommand(user.UserId, id, request.Name), ct);
+                return Results.NoContent();
+            })
+            .WithSummary("Rename a tag");
+
+        tags.MapDelete("/{id:guid}", async (Guid id, ICurrentUser user, ISender sender, CancellationToken ct) =>
+            {
+                await sender.Send(new DeleteTagCommand(user.UserId, id), ct);
+                return Results.NoContent();
+            })
+            .WithSummary("Delete a tag; the transactions that had it stay as they are");
 
         endpoints.MapGet("/api/reports", async (
                 DateTimeOffset from,
