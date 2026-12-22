@@ -4,7 +4,6 @@ using Ledger.Migrator;
 using Ledger.Modules.Accounts.Infrastructure;
 using Ledger.Modules.Contacts.Infrastructure;
 using Ledger.Modules.Debts.Infrastructure;
-using Ledger.Modules.Groups.Infrastructure;
 using Ledger.Modules.Identity.Infrastructure;
 using Ledger.Modules.Investments.Infrastructure;
 using Ledger.Modules.Transactions.Infrastructure;
@@ -89,7 +88,6 @@ public sealed class LedgerApiFactory : WebApplicationFactory<Program>, IAsyncLif
             .AddWalletsPersistence(configuration)
             .AddTransactionsPersistence(configuration)
             .AddContactsPersistence(configuration)
-            .AddGroupsPersistence(configuration)
             .AddDebtsPersistence(configuration)
             .AddInvestmentsPersistence(configuration)
             .BuildServiceProvider();

@@ -144,21 +144,4 @@ public class RevisionTests
         loan.MarkDeleted();
         loan.StartChange(Guid.NewGuid(), restoring: true);
     }
-
-    [Fact]
-    public void Undoing_a_settlement_reopens_its_debts()
-    {
-        var settlementId = Guid.NewGuid();
-        var debt = Debt.Create(Guid.NewGuid(), null, Guid.NewGuid(), Guid.NewGuid(), 30, Currency.EUR);
-        debt.Activate();
-        debt.StartSettlement(settlementId);
-        debt.CompleteSettlement(settlementId);
-        Assert.True(debt.IsPaid);
-
-        debt.Reopen(settlementId);
-
-        Assert.Equal(DebtStatus.Open, debt.Status);
-        Assert.False(debt.IsPaid);
-        Assert.Null(debt.SettledAt);
-    }
 }

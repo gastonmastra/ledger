@@ -26,8 +26,6 @@
     <ProjectReference Include="..\..\src\Modules\Transactions\Ledger.Modules.Transactions.Presentation\Ledger.Modules.Transactions.Presentation.csproj" />
     <ProjectReference Include="..\..\src\Modules\Contacts\Ledger.Modules.Contacts.Infrastructure\Ledger.Modules.Contacts.Infrastructure.csproj" />
     <ProjectReference Include="..\..\src\Modules\Contacts\Ledger.Modules.Contacts.Presentation\Ledger.Modules.Contacts.Presentation.csproj" />
-    <ProjectReference Include="..\..\src\Modules\Groups\Ledger.Modules.Groups.Infrastructure\Ledger.Modules.Groups.Infrastructure.csproj" />
-    <ProjectReference Include="..\..\src\Modules\Groups\Ledger.Modules.Groups.Presentation\Ledger.Modules.Groups.Presentation.csproj" />
     <ProjectReference Include="..\..\src\Modules\Debts\Ledger.Modules.Debts.Infrastructure\Ledger.Modules.Debts.Infrastructure.csproj" />
     <ProjectReference Include="..\..\src\Modules\Debts\Ledger.Modules.Debts.Presentation\Ledger.Modules.Debts.Presentation.csproj" />
     <ProjectReference Include="..\..\src\Modules\Investments\Ledger.Modules.Investments.Infrastructure\Ledger.Modules.Investments.Infrastructure.csproj" />

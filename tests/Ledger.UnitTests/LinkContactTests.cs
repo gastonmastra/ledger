@@ -109,17 +109,17 @@ public class LinkContactTests
     public void Copies_hold_positions_against_opening_balances_and_settled_pairs_cancel_out()
     {
         var loan = Completed(DebtOperation.Loan(Alice, Pedro, Guid.NewGuid(), 50, Currency.EUR, When, "Loan"));
-        var loanDebt = Open(Debt.Create(loan.Id, null, Alice, Pedro, 50, Currency.EUR));
+        var loanDebt = Open(Debt.Create(loan.Id, Alice, Pedro, 50, Currency.EUR));
 
         var dinner = Completed(DebtOperation.Split(
-            Alice, null, 90, Currency.EUR, SplitMethod.Equal, null,
+            Alice, 90, Currency.EUR, SplitMethod.Equal, null,
             [new OperationPayer(Alice, 60, Guid.NewGuid()), new OperationPayer(Pedro, 30, null)],
             [(Alice, 30m), (Pedro, 30m), (Carl, 30m)], When.AddDays(1), "Dinner"));
         // Carl owes Alice 30; Pedro is even.
-        var dinnerDebt = Open(Debt.Create(dinner.Id, null, Alice, Carl, 30, Currency.EUR));
+        var dinnerDebt = Open(Debt.Create(dinner.Id, Alice, Carl, 30, Currency.EUR));
 
         var settlement = Completed(DebtOperation.Settlement(
-            Alice, SettlementScope.Payment, null, Pedro, Alice, 50, Currency.EUR, null, When.AddDays(2), null));
+            Alice, SettlementScope.Payment, Pedro, Alice, 50, Currency.EUR, null, When.AddDays(2), null));
         var payment = DebtPayment.Create(settlement.Id, loanDebt.Id, 50);
         loanDebt.ApplyPayment(50);
 
@@ -141,25 +141,6 @@ public class LinkContactTests
 
         var settlementCopy = copies[1].Leg.Positions.Single();
         Assert.Equal((Alice, PositionSides.Payable, 50m), (settlementCopy.CounterpartyId, settlementCopy.Side, settlementCopy.Amount));
-    }
-
-    [Fact]
-    public void Group_copies_are_against_the_group()
-    {
-        var group = Guid.NewGuid();
-        var expense = Completed(DebtOperation.Split(
-            Alice, group, 100, Currency.EUR, SplitMethod.Equal, null,
-            [new OperationPayer(Alice, 100, Guid.NewGuid())],
-            [(Alice, 50m), (Pedro, 50m)], When, "Hotel"));
-        var payment = Completed(DebtOperation.Settlement(
-            Alice, SettlementScope.GroupPair, group, Pedro, Alice, 20, Currency.EUR, null, When.AddDays(1), null));
-
-        var copies = MergeCopies.Build([expense, payment], [], [], Pedro, PedroUser);
-
-        Assert.Equal(-50m, copies[0].Leg.Positions.Single(p => p.CounterpartyId == group).Amount);
-        Assert.Equal(PositionSides.Payable, copies[0].Leg.Positions.Single().Side);
-        Assert.Equal(20m, copies[1].Leg.Positions.Single(p => p.CounterpartyId == group).Amount);
-        Assert.Equal(30m, copies.Sum(c => c.Leg.OpeningBalanceAmount)); // still owes the group 30
     }
 
     private static DebtOperation Completed(DebtOperation operation)

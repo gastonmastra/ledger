@@ -148,62 +148,6 @@ public class LedgerScenarioTests(LedgerApiFactory factory)
     }
 
     [Fact]
-    public async Task Group_balances_are_simplified_and_settled_pair_by_pair()
-    {
-        var alice = factory.ClientFor(NewUser("alice"));
-        var aliceId = (await alice.GetJsonAsync("/api/me")).GetProperty("personId").GetGuid();
-        var bank = await alice.CreateReadyWalletAsync("Bank", "EUR", 200);
-        var bob = await alice.PostJsonAsync("/api/contacts", new { name = "Bob" });
-        var carl = await alice.PostJsonAsync("/api/contacts", new { name = "Carl" });
-
-        var group = await alice.PostJsonAsync("/api/groups", new
-        {
-            name = "Trip",
-            contactIds = new[] { bob.GetProperty("id").GetGuid(), carl.GetProperty("id").GetGuid() }
-        });
-        var groupId = group.GetProperty("id").GetGuid();
-        var bobId = bob.GetProperty("personId").GetGuid();
-        var carlId = carl.GetProperty("personId").GetGuid();
-
-        // Alice paid 80, Bob paid 40 of a 120 hotel shared by the three of them: only Carl owes (40, to Alice).
-        var split = await alice.PostJsonAsync("/api/debts/splits", new
-        {
-            groupId,
-            total = 120,
-            currency = "EUR",
-            method = "Equal",
-            description = "Hotel",
-            payers = new object[] { new { personId = aliceId, amount = 80, walletId = bank }, new { personId = bobId, amount = 40 } },
-            participants = new[] { new { personId = aliceId }, new { personId = bobId }, new { personId = carlId } }
-        }, HttpStatusCode.Accepted);
-        Assert.Equal("Completed", (await alice.CompletedOperationAsync(split)).GetProperty("status").GetString());
-
-        var balances = await alice.GetJsonAsync($"/api/groups/{groupId}/balances");
-        var suggestion = balances.GetProperty("suggestedPayments").EnumerateArray().Single();
-        Assert.Equal((carlId, aliceId, 40m), (
-            suggestion.GetProperty("fromPersonId").GetGuid(),
-            suggestion.GetProperty("toPersonId").GetGuid(),
-            suggestion.GetProperty("amount").GetDecimal()));
-
-        var settle = await alice.PostJsonAsync("/api/debts/settlements", new
-        {
-            groupId,
-            fromPersonId = carlId,
-            toPersonId = aliceId,
-            currency = "EUR",
-            walletId = bank
-        }, HttpStatusCode.Accepted);
-        Assert.Equal("Completed", (await alice.CompletedOperationAsync(settle)).GetProperty("status").GetString());
-
-        balances = await alice.GetJsonAsync($"/api/groups/{groupId}/balances");
-        Assert.Empty(balances.GetProperty("suggestedPayments").EnumerateArray());
-        Assert.All(balances.GetProperty("balances").EnumerateArray(), b => Assert.Equal(0, b.GetProperty("balance").GetDecimal()));
-
-        await EventuallyAsync(async () => await alice.WalletBalanceAsync(bank) == 160 ? (object)true : null, "bank balance");
-        Assert.Equal(0, (await alice.TotalsAsync("EUR")).GetProperty("owedToMe").GetDecimal());
-    }
-
-    [Fact]
     public async Task Requests_without_a_token_are_rejected_with_401()
     {
         var anonymous = factory.CreateClient();

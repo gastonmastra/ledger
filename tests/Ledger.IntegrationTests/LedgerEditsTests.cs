@@ -234,53 +234,6 @@ public partial class LedgerEditsTests(LedgerApiFactory factory)
         Assert.Equal(new[] { "Restore", "Delete", "Revise" }, activity.Select(a => a.GetProperty("kind").GetString()));
     }
 
-    [Fact]
-    public async Task Editing_a_group_expense_recalculates_the_group_balances()
-    {
-        var alice = factory.ClientFor(NewUser("alice"));
-        var aliceId = (await alice.GetJsonAsync("/api/me")).GetProperty("personId").GetGuid();
-        var bank = await alice.CreateReadyWalletAsync("Bank", "EUR", 200);
-        var bob = await alice.PostJsonAsync("/api/contacts", new { name = "Bob" });
-        var carl = await alice.PostJsonAsync("/api/contacts", new { name = "Carl" });
-        var group = await alice.PostJsonAsync("/api/groups", new
-        {
-            name = "Trip",
-            contactIds = new[] { bob.GetProperty("id").GetGuid(), carl.GetProperty("id").GetGuid() }
-        });
-        var groupId = group.GetProperty("id").GetGuid();
-        var bobId = bob.GetProperty("personId").GetGuid();
-        var carlId = carl.GetProperty("personId").GetGuid();
-        var when = DateTimeOffset.UtcNow.AddDays(-1);
-        var participants = new[] { new { personId = aliceId }, new { personId = bobId }, new { personId = carlId } };
-
-        var split = await alice.PostJsonAsync("/api/debts/splits", new
-        {
-            groupId, total = 120, currency = "EUR", method = "Equal", description = "Hotel", occurredAt = when,
-            payers = new[] { new { personId = aliceId, amount = 120, walletId = bank } },
-            participants
-        }, HttpStatusCode.Accepted);
-        await alice.CompletedOperationAsync(split);
-
-        await Send(alice, HttpMethod.Put, $"/api/debts/operations/{split.GetProperty("id").GetGuid()}", new
-        {
-            amount = 90, currency = "EUR", method = "Equal", description = "Hotel (discount)", occurredAt = when,
-            payers = new[] { new { personId = aliceId, amount = 90, walletId = bank } },
-            participants,
-            reason = "We got a discount"
-        });
-        await WaitAppliedAsync(alice, split.GetProperty("id").GetGuid());
-
-        var balances = (await alice.GetJsonAsync($"/api/groups/{groupId}/balances")).GetProperty("balances").EnumerateArray()
-            .ToDictionary(b => b.GetProperty("personId").GetGuid(), b => b.GetProperty("balance").GetDecimal());
-        Assert.Equal(60, balances[aliceId]);
-        Assert.Equal(-30, balances[bobId]);
-        Assert.Equal(-30, balances[carlId]);
-        await EventuallyAsync(async () => await alice.WalletBalanceAsync(bank) == 110 ? (object)true : null, "bank balance");
-
-        var operations = (await alice.GetJsonAsync($"/api/debts/operations?groupId={groupId}")).GetProperty("items");
-        Assert.Equal(90, operations.EnumerateArray().Single().GetProperty("total").GetDecimal());
-    }
-
     /// <summary>Waits until the change of <paramref name="operationId"/> is applied; returns the new version's id (or the same id for a delete).</summary>
     private static async Task<Guid> WaitAppliedAsync(HttpClient client, Guid operationId)
         => await EventuallyAsync<Guid?>(async () =>

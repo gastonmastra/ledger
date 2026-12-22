@@ -8,8 +8,6 @@ using Ledger.Modules.Contacts.Infrastructure;
 using Ledger.Modules.Contacts.Presentation;
 using Ledger.Modules.Debts.Infrastructure;
 using Ledger.Modules.Debts.Presentation;
-using Ledger.Modules.Groups.Infrastructure;
-using Ledger.Modules.Groups.Presentation;
 using Ledger.Modules.Identity.Infrastructure;
 using Ledger.Modules.Identity.Presentation;
 using Ledger.Modules.Investments.Infrastructure;
@@ -39,7 +37,6 @@ builder.Services
     .AddWalletsModule(builder.Configuration)
     .AddTransactionsModule(builder.Configuration)
     .AddContactsModule(builder.Configuration)
-    .AddGroupsModule(builder.Configuration)
     .AddDebtsModule(builder.Configuration)
     .AddInvestmentsModule(builder.Configuration)
     .AddLedgerMessageBus(builder.Configuration);
@@ -74,7 +71,6 @@ app.MapAccountsEndpoints();
 app.MapWalletsEndpoints();
 app.MapTransactionsEndpoints();
 app.MapContactsEndpoints();
-app.MapGroupsEndpoints();
 app.MapDebtsEndpoints();
 app.MapInvestmentsEndpoints();
 

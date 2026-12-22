@@ -40,13 +40,6 @@
     <Project Path="src/Modules/Debts/Ledger.Modules.Debts.Infrastructure/Ledger.Modules.Debts.Infrastructure.csproj" />
     <Project Path="src/Modules/Debts/Ledger.Modules.Debts.Presentation/Ledger.Modules.Debts.Presentation.csproj" />
   </Folder>
-  <Folder Name="/src/Modules/Groups/">
-    <Project Path="src/Modules/Groups/Ledger.Modules.Groups.Application/Ledger.Modules.Groups.Application.csproj" />
-    <Project Path="src/Modules/Groups/Ledger.Modules.Groups.Contracts/Ledger.Modules.Groups.Contracts.csproj" />
-    <Project Path="src/Modules/Groups/Ledger.Modules.Groups.Domain/Ledger.Modules.Groups.Domain.csproj" />
-    <Project Path="src/Modules/Groups/Ledger.Modules.Groups.Infrastructure/Ledger.Modules.Groups.Infrastructure.csproj" />
-    <Project Path="src/Modules/Groups/Ledger.Modules.Groups.Presentation/Ledger.Modules.Groups.Presentation.csproj" />
-  </Folder>
   <Folder Name="/src/Modules/Identity/">
     <Project Path="src/Modules/Identity/Ledger.Modules.Identity.Application/Ledger.Modules.Identity.Application.csproj" />
     <Project Path="src/Modules/Identity/Ledger.Modules.Identity.Contracts/Ledger.Modules.Identity.Contracts.csproj" />
