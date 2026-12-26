@@ -1,0 +1,99 @@
+<ui-page-header i18n-heading="@@reportFiles.title" heading="Reports"
+                i18n-subtitle="@@reportFiles.subtitle" subtitle="Download your books as a file. Reports are kept for 7 days and then deleted." />
+
+<ui-card class="mb-6" i18n-heading="@@reportFiles.audit" heading="Ledger audit (Excel)">
+  <form class="grid gap-4" (ngSubmit)="request()">
+    <p class="text-sm text-muted" i18n="@@reportFiles.auditDescription">Every movement of the period with the balance of each wallet, and the history of what was changed, deleted or restored.</p>
+
+    <div class="flex flex-wrap gap-2">
+      @for (preset of presets; track preset.label) {
+        <button uiButton variant="secondary" size="sm" type="button" (click)="preset.apply()">{{ preset.label }}</button>
+      }
+    </div>
+
+    <div class="grid grid-cols-2 gap-3 sm:max-w-md">
+      <ui-form-field i18n-label="@@transactions.filterFrom" label="From">
+        <input uiInput type="date" name="from" required [ngModel]="from()" (ngModelChange)="from.set($event)" />
+      </ui-form-field>
+      <ui-form-field i18n-label="@@transactions.filterTo" label="To" [error]="periodError()">
+        <input uiInput type="date" name="to" required [ngModel]="to()" (ngModelChange)="to.set($event)" />
+      </ui-form-field>
+    </div>
+
+    @if (walletList().length) {
+      <fieldset>
+        <legend class="text-sm font-medium" i18n="@@reportFiles.wallets">Wallets</legend>
+        <p class="mb-2 text-xs text-muted" i18n="@@reportFiles.walletsHint">Choose none to include everything, also movements without a wallet.</p>
+        <div class="flex flex-wrap gap-x-5 gap-y-2">
+          @for (wallet of walletList(); track wallet.id) {
+            <label class="flex cursor-pointer items-center gap-2 text-sm">
+              <input type="checkbox" class="accent-primary" [checked]="selectedWallets().has(wallet.id)" (change)="toggleWallet(wallet.id)" />
+              {{ wallet.name }}
+            </label>
+          }
+        </div>
+      </fieldset>
+    }
+
+    <div>
+      <button uiButton type="submit" [loading]="requesting()" [disabled]="!canRequest()">
+        <ui-icon name="document" size="sm" /><ng-container i18n="@@reportFiles.request">Request report</ng-container>
+      </button>
+    </div>
+  </form>
+</ui-card>
+
+<ui-card i18n-heading="@@reportFiles.mine" heading="My reports" [padded]="false">
+  @if (reportList(); as list) {
+    @if (!list.items.length) {
+      <ui-empty-state i18n-message="@@reportFiles.empty" message="No reports yet." />
+    } @else {
+      <ul class="divide-y divide-border">
+        @for (report of list.items; track report.id) {
+          <li class="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
+            <div class="min-w-0 flex-1 basis-60">
+              <p class="flex flex-wrap items-center gap-2 text-sm font-medium">
+                {{ period(report) }}
+                <ui-badge [tone]="statusTone(report.status)">{{ statusLabel(report.status) }}</ui-badge>
+              </p>
+              <p class="mt-0.5 text-xs text-muted">
+                {{ walletNames(report) }} ·
+                <ng-container i18n="@@reportFiles.requestedAt">Requested {{ report.createdAt | date: 'short' // i18n(ph="date") }}</ng-container>
+                @if (report.status === 'Completed') {
+                  @if (report.sizeBytes; as bytes) {
+                    · {{ size(bytes) }}
+                  }
+                  · <ng-container i18n="@@reportFiles.expiresAt">Available until {{ report.expiresAt | date: 'short' // i18n(ph="date") }}</ng-container>
+                }
+              </p>
+              @if (report.status === 'Failed') {
+                <p class="mt-0.5 text-xs text-danger">{{ failure(report) }}</p>
+              }
+            </div>
+            <div class="flex items-center gap-1">
+              @if (report.status === 'Pending') {
+                <ui-spinner size="sm" />
+              }
+              @if (report.status === 'Completed') {
+                <button uiButton variant="secondary" size="sm" type="button" [loading]="downloading() === report.id" (click)="download(report)">
+                  <ui-icon name="download" size="sm" /><ng-container i18n="@@reportFiles.download">Download</ng-container>
+                </button>
+              }
+              <ui-actions-menu [actions]="menu(report)" />
+            </div>
+          </li>
+        }
+      </ul>
+      @if (list.totalPages > 1) {
+        <ui-pagination class="border-t border-border px-4 py-3" [page]="list.page" [totalPages]="list.totalPages"
+                       [totalCount]="list.totalCount" (pageChange)="page.set($event)" />
+      }
+    }
+  } @else if (reports.isLoading()) {
+    <div class="flex justify-center py-10"><ui-spinner /></div>
+  } @else {
+    <ui-empty-state i18n-message="@@reportFiles.loadFailed" message="Your reports could not be loaded.">
+      <button uiButton variant="secondary" type="button" (click)="reports.reload()" i18n="@@reportFiles.retry">Try again</button>
+    </ui-empty-state>
+  }
+</ui-card>

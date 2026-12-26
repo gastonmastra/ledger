@@ -405,57 +405,128 @@
           <context context-type="linenumber">94</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="error.unexpected" datatype="html">
-        <source>Something went wrong. Please try again.</source>
+      <trans-unit id="error.reportNotReady" datatype="html">
+        <source>The report has no file to download.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/core/api/error-messages.ts</context>
+          <context context-type="linenumber">95</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="error.reportExpired" datatype="html">
+        <source>The report has expired. Request it again.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/core/api/error-messages.ts</context>
+          <context context-type="linenumber">96</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="error.reportTooManyPending" datatype="html">
+        <source>You already have 3 reports in progress. Wait for one of them to finish.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/core/api/error-messages.ts</context>
+          <context context-type="linenumber">98</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="error.reportPeriodTooLong" datatype="html">
+        <source>The period can be at most three years.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/api/error-messages.ts</context>
           <context context-type="linenumber">99</context>
         </context-group>
+      </trans-unit>
+      <trans-unit id="error.reportInvalidPeriod" datatype="html">
+        <source>The end of the period must be after its start.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/api/error-messages.ts</context>
-          <context context-type="linenumber">129</context>
+          <context context-type="linenumber">101</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/reports/reports-page.ts</context>
+          <context context-type="linenumber">93</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="error.reportLanguage" datatype="html">
+        <source>Reports are not available in this language.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/core/api/error-messages.ts</context>
+          <context context-type="linenumber">103</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="error.reportTimedOut" datatype="html">
+        <source>It took too long. Request it again.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/core/api/error-messages.ts</context>
+          <context context-type="linenumber">105</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="error.reportUnsupportedData" datatype="html">
+        <source>It could not be generated. Request it again.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/core/api/error-messages.ts</context>
+          <context context-type="linenumber">107</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="error.reportWalletNotFound" datatype="html">
+        <source>One of the wallets no longer exists. Request it again without it.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/core/api/error-messages.ts</context>
+          <context context-type="linenumber">109</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="error.unexpected" datatype="html">
+        <source>Something went wrong. Please try again.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/core/api/error-messages.ts</context>
+          <context context-type="linenumber">114</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/core/api/error-messages.ts</context>
+          <context context-type="linenumber">119</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/core/api/error-messages.ts</context>
+          <context context-type="linenumber">149</context>
         </context-group>
       </trans-unit>
       <trans-unit id="error.offline" datatype="html">
         <source>You are offline. Try again when you have a connection.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/api/error-messages.ts</context>
-          <context context-type="linenumber">104</context>
+          <context context-type="linenumber">124</context>
         </context-group>
       </trans-unit>
       <trans-unit id="error.apiUnreachable" datatype="html">
         <source>The Ledger API is not reachable. Is it running?</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/api/error-messages.ts</context>
-          <context context-type="linenumber">105</context>
+          <context context-type="linenumber">125</context>
         </context-group>
       </trans-unit>
       <trans-unit id="error.unauthorized" datatype="html">
         <source>Your session expired. Please log in again.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/api/error-messages.ts</context>
-          <context context-type="linenumber">120</context>
+          <context context-type="linenumber">140</context>
         </context-group>
       </trans-unit>
       <trans-unit id="error.notFound" datatype="html">
         <source>It was not found. If you just created it, try again in a moment.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/api/error-messages.ts</context>
-          <context context-type="linenumber">122</context>
+          <context context-type="linenumber">142</context>
         </context-group>
       </trans-unit>
       <trans-unit id="error.conflict" datatype="html">
         <source>It conflicts with existing data.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/api/error-messages.ts</context>
-          <context context-type="linenumber">124</context>
+          <context context-type="linenumber">144</context>
         </context-group>
       </trans-unit>
       <trans-unit id="error.notYetAvailable" datatype="html">
         <source>Still being set up. Try again in a moment.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/api/error-messages.ts</context>
-          <context context-type="linenumber">126</context>
+          <context context-type="linenumber">146</context>
         </context-group>
       </trans-unit>
       <trans-unit id="kind.openingBalance" datatype="html">
@@ -1802,7 +1873,7 @@
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/investments/asset-history-dialog.ts</context>
-          <context context-type="linenumber">51,53</context>
+          <context context-type="linenumber">54,56</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/transactions/transaction-history-dialog.ts</context>
@@ -2182,6 +2253,10 @@
           <context context-type="linenumber">40,41</context>
         </context-group>
         <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/reports/reports-page.html</context>
+          <context context-type="linenumber">16</context>
+        </context-group>
+        <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/transactions/transaction-filters-panel.ts</context>
           <context context-type="linenumber">71</context>
         </context-group>
@@ -2191,6 +2266,10 @@
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/dashboard/report-panel.html</context>
           <context context-type="linenumber">45,46</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/reports/reports-page.html</context>
+          <context context-type="linenumber">18,19</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/transactions/transaction-filters-panel.ts</context>
@@ -3283,6 +3362,14 @@
           <context context-type="linenumber">107,108</context>
         </context-group>
         <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/reports/reports-page.ts</context>
+          <context context-type="linenumber">156</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/reports/reports-page.ts</context>
+          <context context-type="linenumber">163</context>
+        </context-group>
+        <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/tags/tags-page.ts</context>
           <context context-type="linenumber">87</context>
         </context-group>
@@ -4022,7 +4109,7 @@
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/investments/investments-page.html</context>
-          <context context-type="linenumber">102,103</context>
+          <context context-type="linenumber">115,116</context>
         </context-group>
       </trans-unit>
       <trans-unit id="investments.prices" datatype="html">
@@ -4043,7 +4130,7 @@
         <source>trade</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/investments/asset-history-dialog.ts</context>
-          <context context-type="linenumber">40,41</context>
+          <context context-type="linenumber">43,44</context>
         </context-group>
       </trans-unit>
       <trans-unit id="investments.title" datatype="html">
@@ -4362,6 +4449,10 @@
           <context context-type="sourcefile">src/app/features/investments/trades-table.ts</context>
           <context context-type="linenumber">35,37</context>
         </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/investments/trades-table.ts</context>
+          <context context-type="linenumber">68,69</context>
+        </context-group>
       </trans-unit>
       <trans-unit id="pending.title" datatype="html">
         <source>Pending wallet assignments</source>
@@ -4456,6 +4547,216 @@
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/pending/pending-page.ts</context>
           <context context-type="linenumber">86</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="reportFiles.failedToast" datatype="html">
+        <source>The report could not be generated. <x id="reason" equiv-text="reason"/></source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/reports/report-tracker.ts</context>
+          <context context-type="linenumber">64</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="reportFiles.ready" datatype="html">
+        <source>Your report is ready to download.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/reports/report-tracker.ts</context>
+          <context context-type="linenumber">66</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="reportFiles.title" datatype="html">
+        <source>Reports</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/reports/reports-page.html</context>
+          <context context-type="linenumber">2</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="reportFiles.subtitle" datatype="html">
+        <source>Download your books as a file. Reports are kept for 7 days and then deleted.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/reports/reports-page.html</context>
+          <context context-type="linenumber">2,4</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="reportFiles.audit" datatype="html">
+        <source>Ledger audit (Excel)</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/reports/reports-page.html</context>
+          <context context-type="linenumber">4,5</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="reportFiles.auditDescription" datatype="html">
+        <source>Every movement of the period with the balance of each wallet, and the history of what was changed, deleted or restored.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/reports/reports-page.html</context>
+          <context context-type="linenumber">6,8</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="reportFiles.wallets" datatype="html">
+        <source>Wallets</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/reports/reports-page.html</context>
+          <context context-type="linenumber">25,26</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="reportFiles.walletsHint" datatype="html">
+        <source>Choose none to include everything, also movements without a wallet.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/reports/reports-page.html</context>
+          <context context-type="linenumber">26,27</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="reportFiles.request" datatype="html">
+        <source>Request report</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/reports/reports-page.html</context>
+          <context context-type="linenumber">40,42</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="reportFiles.mine" datatype="html">
+        <source>My reports</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/reports/reports-page.html</context>
+          <context context-type="linenumber">46,47</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="reportFiles.empty" datatype="html">
+        <source>No reports yet.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/reports/reports-page.html</context>
+          <context context-type="linenumber">49,51</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="reportFiles.requestedAt" datatype="html">
+        <source>Requested <x id="DATE" equiv-text="{{ report.createdAt | date: &apos;short&apos; // i18n(ph=&quot;date&quot;) }}"/></source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/reports/reports-page.html</context>
+          <context context-type="linenumber">61</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="reportFiles.expiresAt" datatype="html">
+        <source>Available until <x id="DATE" equiv-text="{{ report.expiresAt | date: &apos;short&apos; // i18n(ph=&quot;date&quot;) }}"/></source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/reports/reports-page.html</context>
+          <context context-type="linenumber">66</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="reportFiles.download" datatype="html">
+        <source>Download</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/reports/reports-page.html</context>
+          <context context-type="linenumber">79,80</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="reportFiles.loadFailed" datatype="html">
+        <source>Your reports could not be loaded.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/reports/reports-page.html</context>
+          <context context-type="linenumber">95,96</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="reportFiles.retry" datatype="html">
+        <source>Try again</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/reports/reports-page.html</context>
+          <context context-type="linenumber">96,98</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="reportFiles.thisMonth" datatype="html">
+        <source>This month</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/reports/reports-page.ts</context>
+          <context context-type="linenumber">64</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="reportFiles.lastMonth" datatype="html">
+        <source>Last month</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/reports/reports-page.ts</context>
+          <context context-type="linenumber">65</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="reportFiles.thisYear" datatype="html">
+        <source>This year</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/reports/reports-page.ts</context>
+          <context context-type="linenumber">66</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="reportFiles.lastYear" datatype="html">
+        <source>Last year</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/reports/reports-page.ts</context>
+          <context context-type="linenumber">67</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="reportFiles.requested" datatype="html">
+        <source>Preparing your report… we&apos;ll let you know when it&apos;s ready.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/reports/reports-page.ts</context>
+          <context context-type="linenumber">131</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="reportFiles.deleteTitle" datatype="html">
+        <source>Delete report</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/reports/reports-page.ts</context>
+          <context context-type="linenumber">161</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="reportFiles.deleteMessage" datatype="html">
+        <source>The report and its file are deleted. Your transactions stay as they are.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/reports/reports-page.ts</context>
+          <context context-type="linenumber">162</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="reportFiles.deleted" datatype="html">
+        <source>Report deleted.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/reports/reports-page.ts</context>
+          <context context-type="linenumber">175</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="reportFiles.allWallets" datatype="html">
+        <source>All wallets</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/reports/reports-page.ts</context>
+          <context context-type="linenumber">189</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="reportFiles.deletedWallet" datatype="html">
+        <source>Deleted wallet</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/reports/reports-page.ts</context>
+          <context context-type="linenumber">193</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="reportFiles.statusPending" datatype="html">
+        <source>Preparing</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/reports/reports-page.ts</context>
+          <context context-type="linenumber">204</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="reportFiles.statusCompleted" datatype="html">
+        <source>Ready</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/reports/reports-page.ts</context>
+          <context context-type="linenumber">206</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="reportFiles.statusFailed" datatype="html">
+        <source>Failed</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/reports/reports-page.ts</context>
+          <context context-type="linenumber">208</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="reportFiles.statusExpired" datatype="html">
+        <source>Expired</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/reports/reports-page.ts</context>
+          <context context-type="linenumber">210</context>
         </context-group>
       </trans-unit>
       <trans-unit id="settings.title" datatype="html">
@@ -5764,46 +6065,53 @@
           <context context-type="linenumber">49</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="nav.reports" datatype="html">
+        <source>Reports</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/layout/shell.ts</context>
+          <context context-type="linenumber">50</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="nav.settings" datatype="html">
         <source>Settings</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/layout/shell.ts</context>
-          <context context-type="linenumber">50</context>
+          <context context-type="linenumber">51</context>
         </context-group>
       </trans-unit>
       <trans-unit id="privacy.show" datatype="html">
         <source>Show amounts (Shift+H)</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/layout/shell.ts</context>
-          <context context-type="linenumber">87</context>
+          <context context-type="linenumber">88</context>
         </context-group>
       </trans-unit>
       <trans-unit id="privacy.hide" datatype="html">
         <source>Hide amounts (Shift+H)</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/layout/shell.ts</context>
-          <context context-type="linenumber">88</context>
+          <context context-type="linenumber">89</context>
         </context-group>
       </trans-unit>
       <trans-unit id="theme.light" datatype="html">
         <source>Theme: light</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/layout/shell.ts</context>
-          <context context-type="linenumber">94</context>
+          <context context-type="linenumber">95</context>
         </context-group>
       </trans-unit>
       <trans-unit id="theme.dark" datatype="html">
         <source>Theme: dark</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/layout/shell.ts</context>
-          <context context-type="linenumber">96</context>
+          <context context-type="linenumber">97</context>
         </context-group>
       </trans-unit>
       <trans-unit id="theme.system" datatype="html">
         <source>Theme: system</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/layout/shell.ts</context>
-          <context context-type="linenumber">98</context>
+          <context context-type="linenumber">99</context>
         </context-group>
       </trans-unit>
       <trans-unit id="ui.moreActions" datatype="html">

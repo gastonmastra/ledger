@@ -1,6 +1,6 @@
 import { HttpContextToken, HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
 import { inject } from '@angular/core';
-import { catchError, retry, throwError, timer } from 'rxjs';
+import { Observable, catchError, from, retry, switchMap, throwError, timer } from 'rxjs';
 import { ToastService } from '../notifications/toast.service';
 import { errorMessage } from './error-messages';
 
@@ -20,6 +20,7 @@ export const apiErrorInterceptor: HttpInterceptorFn = (request, next) => {
       delay: (error) =>
         error instanceof HttpErrorResponse && error.status === 503 ? timer(700) : throwError(() => error),
     }),
+    catchError(withReadableBody),
     catchError((error) => {
       if (!request.context.get(SILENT_ERRORS) && request.url.startsWith('/api')) {
         toasts.error(errorMessage(error));
@@ -29,3 +30,31 @@ export const apiErrorInterceptor: HttpInterceptorFn = (request, next) => {
     }),
   );
 };
+
+/** A failed download brings its problem details as a Blob: reads them, so the error code can be translated. */
+function withReadableBody(error: unknown): Observable<never> {
+  if (!(error instanceof HttpErrorResponse && error.error instanceof Blob)) return throwError(() => error);
+
+  return from(error.error.text().then(parseJson)).pipe(
+    switchMap((body) =>
+      throwError(
+        () =>
+          new HttpErrorResponse({
+            error: body,
+            headers: error.headers,
+            status: error.status,
+            statusText: error.statusText,
+            url: error.url ?? undefined,
+          }),
+      ),
+    ),
+  );
+}
+
+function parseJson(text: string): unknown {
+  try {
+    return JSON.parse(text);
+  } catch {
+    return null;
+  }
+}
