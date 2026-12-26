@@ -6,6 +6,7 @@ using Ledger.Modules.Contacts.Infrastructure;
 using Ledger.Modules.Debts.Infrastructure;
 using Ledger.Modules.Identity.Infrastructure;
 using Ledger.Modules.Investments.Infrastructure;
+using Ledger.Modules.Reports.Infrastructure;
 using Ledger.Modules.Transactions.Infrastructure;
 using Ledger.Modules.Wallets.Infrastructure;
 using Microsoft.AspNetCore.Authentication;
@@ -28,6 +29,9 @@ namespace Ledger.IntegrationTests;
 /// </summary>
 public sealed class LedgerApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 {
+    /// <summary>Where the object storage keeps its files during the tests.</summary>
+    public string StoragePath { get; } = Path.Combine(Path.GetTempPath(), $"ledger-tests-{Guid.NewGuid():N}");
+
     private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder("postgres:17")
         .WithDatabase("ledger")
         .Build();
@@ -45,6 +49,9 @@ public sealed class LedgerApiFactory : WebApplicationFactory<Program>, IAsyncLif
     {
         await base.DisposeAsync();
         await Task.WhenAll(_postgres.DisposeAsync().AsTask(), _rabbit.DisposeAsync().AsTask());
+
+        if (Directory.Exists(StoragePath))
+            Directory.Delete(StoragePath, recursive: true);
     }
 
     public HttpClient ClientFor(string user)
@@ -59,6 +66,8 @@ public sealed class LedgerApiFactory : WebApplicationFactory<Program>, IAsyncLif
         builder.UseEnvironment("Testing");
         builder.UseSetting("ConnectionStrings:Database", _postgres.GetConnectionString());
         builder.UseSetting("ConnectionStrings:RabbitMq", _rabbit.GetConnectionString());
+        builder.UseSetting("ObjectStorage:Provider", "FileSystem");
+        builder.UseSetting("ObjectStorage:RootPath", StoragePath);
         builder.UseSetting("Authentication:Authority", "http://keycloak.test/realms/ledger");
 
         builder.ConfigureTestServices(services =>
@@ -90,6 +99,7 @@ public sealed class LedgerApiFactory : WebApplicationFactory<Program>, IAsyncLif
             .AddContactsPersistence(configuration)
             .AddDebtsPersistence(configuration)
             .AddInvestmentsPersistence(configuration)
+            .AddReportsPersistence(configuration)
             .BuildServiceProvider();
 
         await ModuleMigrations.ApplyAsync(services, NullLogger.Instance, CancellationToken.None);

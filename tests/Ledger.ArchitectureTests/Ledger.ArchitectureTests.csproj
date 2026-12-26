@@ -30,6 +30,8 @@
     <ProjectReference Include="..\..\src\Modules\Debts\Ledger.Modules.Debts.Presentation\Ledger.Modules.Debts.Presentation.csproj" />
     <ProjectReference Include="..\..\src\Modules\Investments\Ledger.Modules.Investments.Infrastructure\Ledger.Modules.Investments.Infrastructure.csproj" />
     <ProjectReference Include="..\..\src\Modules\Investments\Ledger.Modules.Investments.Presentation\Ledger.Modules.Investments.Presentation.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Reports\Ledger.Modules.Reports.Infrastructure\Ledger.Modules.Reports.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Reports\Ledger.Modules.Reports.Presentation\Ledger.Modules.Reports.Presentation.csproj" />
   </ItemGroup>
 
 </Project>

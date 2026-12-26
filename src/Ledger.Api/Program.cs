@@ -1,6 +1,7 @@
 using System.Text.Json.Serialization;
 using Ledger.Api;
 using Ledger.BuildingBlocks.Infrastructure.Messaging;
+using Ledger.BuildingBlocks.Infrastructure.Storage;
 using Ledger.BuildingBlocks.Presentation;
 using Ledger.Modules.Accounts.Infrastructure;
 using Ledger.Modules.Accounts.Presentation;
@@ -12,6 +13,8 @@ using Ledger.Modules.Identity.Infrastructure;
 using Ledger.Modules.Identity.Presentation;
 using Ledger.Modules.Investments.Infrastructure;
 using Ledger.Modules.Investments.Presentation;
+using Ledger.Modules.Reports.Infrastructure;
+using Ledger.Modules.Reports.Presentation;
 using Ledger.Modules.Transactions.Infrastructure;
 using Ledger.Modules.Transactions.Presentation;
 using Ledger.Modules.Wallets.Infrastructure;
@@ -30,6 +33,8 @@ builder.Services.AddPresentationCore();
 builder.Services.AddHealthChecks();
 builder.Services.AddOpenApi(options => options.AddDocumentTransformer<OAuthSecuritySchemeTransformer>());
 
+builder.Services.AddObjectStorage(builder.Configuration);
+
 // Modules: each one owns its schema, its bus and its endpoints.
 builder.Services
     .AddIdentityModule(builder.Configuration)
@@ -39,6 +44,7 @@ builder.Services
     .AddContactsModule(builder.Configuration)
     .AddDebtsModule(builder.Configuration)
     .AddInvestmentsModule(builder.Configuration)
+    .AddReportsModule(builder.Configuration)
     .AddLedgerMessageBus(builder.Configuration);
 
 var app = builder.Build();
@@ -73,6 +79,7 @@ app.MapTransactionsEndpoints();
 app.MapContactsEndpoints();
 app.MapDebtsEndpoints();
 app.MapInvestmentsEndpoints();
+app.MapReportFilesEndpoints();
 
 app.Run();
 

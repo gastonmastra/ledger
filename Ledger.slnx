@@ -54,6 +54,13 @@
     <Project Path="src/Modules/Investments/Ledger.Modules.Investments.Infrastructure/Ledger.Modules.Investments.Infrastructure.csproj" />
     <Project Path="src/Modules/Investments/Ledger.Modules.Investments.Presentation/Ledger.Modules.Investments.Presentation.csproj" />
   </Folder>
+  <Folder Name="/src/Modules/Reports/">
+    <Project Path="src/Modules/Reports/Ledger.Modules.Reports.Application/Ledger.Modules.Reports.Application.csproj" />
+    <Project Path="src/Modules/Reports/Ledger.Modules.Reports.Contracts/Ledger.Modules.Reports.Contracts.csproj" />
+    <Project Path="src/Modules/Reports/Ledger.Modules.Reports.Domain/Ledger.Modules.Reports.Domain.csproj" />
+    <Project Path="src/Modules/Reports/Ledger.Modules.Reports.Infrastructure/Ledger.Modules.Reports.Infrastructure.csproj" />
+    <Project Path="src/Modules/Reports/Ledger.Modules.Reports.Presentation/Ledger.Modules.Reports.Presentation.csproj" />
+  </Folder>
   <Folder Name="/src/Modules/Transactions/">
     <Project Path="src/Modules/Transactions/Ledger.Modules.Transactions.Application/Ledger.Modules.Transactions.Application.csproj" />
     <Project Path="src/Modules/Transactions/Ledger.Modules.Transactions.Contracts/Ledger.Modules.Transactions.Contracts.csproj" />
