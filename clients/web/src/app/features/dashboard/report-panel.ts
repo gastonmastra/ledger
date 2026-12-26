@@ -7,7 +7,7 @@ import { Currency, InvestmentsReport, Report } from '../../core/api/models';
 import { DataChanges } from '../../core/data-changes';
 import { currentTimeZone } from '../../core/dates';
 import { accountLabel } from '../../core/i18n/labels';
-import { netWorthSeries } from './net-worth-series';
+import { netWorthSeries, untilNow } from './net-worth-series';
 import {
   Button,
   Card,
@@ -189,7 +189,7 @@ export class ReportPanel {
     const pointRadius = report.buckets.length > 31 ? 0 : 2;
     const series = netWorthSeries(report.buckets, investments?.buckets ?? null);
 
-    const part = (label: string, data: number[], color: string) => ({
+    const part = (label: string, data: (number | null)[], color: string) => ({
       label,
       data,
       borderColor: color,
@@ -243,8 +243,10 @@ export class ReportPanel {
             filter: (item) => item.datasetIndex !== 0,
             callbacks: {
               label: moneyLabel(money),
-              footer: (items) =>
-                $localize`:@@report.totalNetWorth:Total net worth` + `: ${money(series.total[items[0]?.dataIndex ?? 0])}`,
+              footer: (items) => {
+                const total = items.length ? series.total[items[0].dataIndex] : null;
+                return total === null ? '' : $localize`:@@report.totalNetWorth:Total net worth` + `: ${money(total)}`;
+              },
             },
           },
         },
@@ -266,7 +268,7 @@ export class ReportPanel {
         datasets: [
           {
             label: $localize`:@@investments.value:Market value`,
-            data: investments.buckets.map((b) => b.value),
+            data: untilNow(investments.buckets, (b) => b.value),
             borderColor: colors.series[1],
             backgroundColor: colors.series[1] + '33',
             fill: true,
@@ -275,7 +277,7 @@ export class ReportPanel {
           },
           {
             label: $localize`:@@investments.cost:Cost`,
-            data: investments.buckets.map((b) => b.cost),
+            data: untilNow(investments.buckets, (b) => b.cost),
             borderColor: colors.text,
             borderDash: [6, 4],
             fill: false,
