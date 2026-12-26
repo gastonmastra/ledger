@@ -29,6 +29,7 @@ For a quick start see the [root README](../README.md). For database migrations s
 21. [Web app: grouped actions, detail pop-ups and installable app](#21-web-app-grouped-actions-detail-pop-ups-and-installable-app)
 22. [Debts per person, tags, and no more groups](#22-debts-per-person-tags-and-no-more-groups)
 23. [Cancelled debts](#23-cancelled-debts)
+24. [Report files: the ledger audit](#24-report-files-the-ledger-audit)
 
 ---
 
@@ -184,6 +185,7 @@ Application handlers access data through an interface of their module (`IWallets
 | ~~Groups~~ | `groups` | Removed in §22. The tables stay as a backup; nothing reads or writes them. | — | — |
 | **Debts** | `debts` | `operations` (with payers and shares), `debts`, projections of contacts, users, group members and wallets | `LedgerPostingRequested`, `DebtOperationCompleted` | `UserRegistered`, `ContactCreated/Linked`, `GroupCreated`, `GroupMemberAdded/Removed`, `WalletCreated/Deleted`, `LedgerPostingCompleted/Rejected` |
 | **Investments** | `investments` | `assets` (with the holding: quantity, cost basis, realized gain), `trades`, `asset_prices` | `AssetCreated/Renamed/Archived`, `InvestmentPostingRequested` | `InvestmentPostingCompleted/Rejected` |
+| **Reports** | `reports` | `report_files` (requests, status, where the file is, expiry). The files are in the object storage (§24). | `LedgerAuditDataRequested` | `LedgerAuditDataReady/Failed` |
 
 Every schema also holds `__EFMigrationsHistory`, `integration_outbox` and `inbox_messages`.
 
@@ -1063,13 +1065,13 @@ Volumes: postgres_data, rabbitmq_data, caddy_data (certificates), caddy_config
    - Add a **Firewall** allowing TCP 22, 80, 443 and UDP 443.
    - Wait for cloud-init to finish (`ssh deploy@<ip>`, then `cloud-init status --wait`).
 4. **DNS**: A records `ledger.<domain>` and `auth.<domain>` → the server's IPv4 address (no AAAA records).
-5. **Object Storage**: create a bucket (e.g. `ledger-backups`, private) in the same location, and S3 credentials for it.
+5. **Object Storage**: create a bucket (e.g. `ledger-backups`, private) in the same location, and S3 credentials for it. In **another project**, a second private bucket for the generated reports, with its own credentials (§24.6).
 6. **Settings on the server**:
    ```bash
    ssh deploy@<ip>
    cd /opt/ledger
    # copy deploy/vps/.env.example here as .env (the first deploy also copies it), then fill it in:
-   nano .env && chmod 600 .env       # DOMAIN, ADMIN_CIDRS, passwords (openssl rand -hex 24), BACKUP_S3_*
+   nano .env && chmod 600 .env       # DOMAIN, ADMIN_CIDRS, passwords (openssl rand -hex 24), BACKUP_S3_*, REPORTS_S3_*
    ```
    The passwords are only used to create the database, the broker user and the Keycloak bootstrap admin on the first start. Changing them later means changing them inside those services too.
 7. **GitHub**: create the environment **`dev`** (*Settings → Environments*; the deploy job uses it) and add to it:
@@ -1580,3 +1582,101 @@ Added on branch `feature/cancel-debts`, to the API, the web app and the console.
 * **Unit:** both legs balance without money or a wallet, the category stays with whoever recorded it, and linking a contact copies the cancellation.
 * **Integration (Testcontainers):** a partly paid loan cancelled, changed and taken back, with the same wallet balance and the expense counted once; only what did not cancel out is cancelled; a contact without an account forgives me; a linked debtor cannot cancel, gets the income at once and confirms taking it back.
 * **Real stack** (scratch database and vhost): a new Playwright test and a scripted console run.
+
+## 24. Report files: the ledger audit
+
+Added on branch `feature/reports`, to the API, the web app and the console. A user requests a report, it is generated in the background, kept for 7 days and downloaded. The first (and only) type is the **ledger audit in Excel**: every movement of a period and the history of what was changed. `/api/reports` (the dashboard figures of §14) is something else and did not change.
+
+### 24.1 Decisions (asked before building)
+
+| Topic | Decision |
+| --- | --- |
+| Where | A new module, **Reports**. It knows nothing about the ledger's tables: Transactions prepares the data and Reports turns it into a file. |
+| How | **Asynchronous**, like loans and trades: `202` plus a report to poll. A period of years takes seconds and memory, so it must not hold a request. |
+| Delivery | **Download only**. No email, no scheduled reports, no PDF. |
+| Sheets | *Summary* (balances per wallet and totals per currency), *Movements* (current versions only) and *History* (every version of whatever was changed, deleted or restored). |
+| Currencies | Totals **per currency, without conversion** (decision P2). They include transfers between own wallets: they are the sum of the wallet rows. |
+| Wallet filter | Optional; none means everything, also movements without a wallet. With a filter, *History* has only the entries where **some version** touches a chosen wallet, with all their versions. |
+| Limits | Kept **7 days**; period of at most **three years** (3 × 366 days); at most **3 reports in progress** per user. |
+| Storage | Any service with the S3 protocol (production: **Hetzner Object Storage**), in a project **other than the backups'**: Hetzner's S3 keys work for every bucket of their project, and the API must not be able to reach the backups. |
+| AWS | Out of this delivery (§24.9). |
+
+### 24.2 Flow
+
+```text
+client ─ POST /api/report-files ─► Reports: ReportFile (Pending)
+                                     │ LedgerAuditDataRequested
+                                     ▼
+                                 Transactions: reads the ledger ─► storage tmp/{id}.json
+                                     │ LedgerAuditDataReady (only the key) │ LedgerAuditDataFailed (a code)
+                                     ▼
+                                 Reports: renders the Excel ─► storage files/{id}.xlsx ─► Completed | Failed
+client ─ GET /api/report-files/{id} (poll) ─► GET /{id}/content (streamed through the API)
+```
+
+* **The data travels through the storage, not RabbitMQ**: messages stay small. The JSON has a `SchemaVersion`; one this version can't read fails with `report.unsupported_data`.
+* **Repeating is safe**: keys derive from the report id, so a redelivered message replaces the same file. An answer that arrives after the report was deleted or given up deletes its files.
+* **One file at a time** per API process, because of the memory (§24.8).
+* The limit of reports in progress holds with simultaneous requests: they queue on an advisory lock per user.
+* **Clean-up** (`ReportCleanupRunner`, every 5 minutes): deletes the files of expired reports (they stay listed as *Expired*), deletes the `tmp/` data of finished ones and fails with `report.timed_out` those pending for more than 10 minutes. A report stops being downloadable exactly when it expires, even if the clean-up has not run yet.
+* Files are only served by the API, to their owner: somebody else's report is a `404`. There are no public links.
+
+### 24.3 The Excel
+
+* **Language and time zone** are chosen in the request (`en` or `es`; an IANA time zone, and an unknown one is refused instead of falling back to UTC). Dates and amounts are real dates and numbers.
+* **Summary**: closing balance = opening + in − out. When the period reaches today it is the balance the app shows.
+* **Movements**: one row per wallet a transaction touches (a transfer has two), oldest first, with the balance after it. Movements without a wallet (e.g. an existing debt) have no balance; their amount is the income (+) or expense (−), or else what I am owed (+) or owe (−).
+* **History**: one row **per account of each version**, so amounts stay numeric and can be filtered. *Entry* is the start of the entry id and groups the versions of the same thing. Reversals are included, with who made the change, when, and why.
+
+### 24.4 API
+
+| Method | Route | Purpose |
+| --- | --- | --- |
+| POST | `/api/report-files` `{ type: "LedgerAudit", from, to, timeZone, language, walletIds? }` | Request a report (asynchronous: `202`) |
+| GET | `/api/report-files?page&pageSize` | My reports, newest first |
+| GET | `/api/report-files/{id}` | One report: `Pending`, `Completed`, `Failed` (with `failureReason`) or `Expired` |
+| GET | `/api/report-files/{id}/content` | Download the file |
+| DELETE | `/api/report-files/{id}` | Delete the report and its file |
+
+Error codes: `report.not_ready`, `report.expired`, `report.too_many_pending`, `report.period_too_long`, `report.invalid_period`, `report.unsupported_language`. `failureReason` is a code too, which the clients translate: `report.timed_out`, `report.unsupported_data`, `report.wallet_not_found`.
+
+### 24.5 Clients
+
+* **Web** (`features/reports`): page *Reports* with the period (shortcuts and dates), the wallets and the list of reports. `ReportTracker` polls the pending ones and tells the result with a toast, also on other pages. The file is in the language of the app.
+* **Console**: Reports → *Audit (Excel)*: choose the period, wait, and choose where to save it. It never replaces a file without asking. The file is in English, like the console.
+
+### 24.6 Storage and configuration
+
+`IObjectStorage` (building blocks) has two implementations, chosen in the section `ObjectStorage`:
+
+| Setting | Meaning |
+| --- | --- |
+| `Provider` | `FileSystem` (default: development and tests) or `S3` |
+| `RootPath` | Folder of `FileSystem`; empty means a folder in the temp directory (in a container it is lost with it) |
+| `Endpoint`, `Bucket`, `AccessKey`, `SecretKey` | Required with `S3`: without them the API does not start |
+
+On the VPS they come from `REPORTS_S3_ENDPOINT`, `REPORTS_S3_BUCKET`, `REPORTS_S3_ACCESS_KEY` and `REPORTS_S3_SECRET_KEY` in `/opt/ledger/.env`. **Before merging into `main`** (every push deploys):
+
+1. In the Hetzner console, create a **new project** with a **private** bucket and S3 credentials.
+2. Add a lifecycle rule to the bucket that deletes objects after **8 days**: a safety net if the clean-up ever fails.
+3. Fill in the four variables in `/opt/ledger/.env`.
+
+In that order: the deploy copies the new `docker-compose.yml` first, and while a variable is missing **every** `docker compose` command in `/opt/ledger` fails, the nightly backup included. The running containers are not touched. Fixing it: fill in `.env` and run the deploy again.
+
+### 24.7 Adding a type of report
+
+A value in `ReportType`, a request/answer pair in the Contracts of the module that has the data, and a renderer.
+
+### 24.8 Verified
+
+* **Unit:** the life of a report (limits, expiry, late answers), the storage options and the file system storage, and the Excel read back cell by cell in both languages. **Web:** the tracker, the error of a failed download, the formats.
+* **Integration (Testcontainers):** request to download; another user can't see, download or delete it; simultaneous requests respect the limit; expired and stuck reports lose their files; opening and closing balances, transfers, the wallet filter and the versions in the history.
+* **Real stack** (scratch containers): the whole Playwright suite with a new test that requests, downloads and deletes an audit, also against the **production image with the VPS memory limit** (768 MB; the API used 283 MB after it); a scripted console run; and the closing balance of 16 wallets in the file equal to the balance the app shows.
+* **Memory** of reading the data and rendering the Excel, on its own (without the API or the ledger's query): 179 MB and 1.7 s for 20,000 movements, 297 MB and 3.4 s for 60,000.
+* **Not verified yet:** the S3 storage against a real bucket (only its settings are tested), and the download in the app installed on an iPhone.
+
+### 24.9 Limitations
+
+* **AWS** (§18) is not prepared: `infra/terraform` needs a bucket, permissions and the `ObjectStorage__*` variables. Until then the API would keep the files in the container, so with more than one task a download could fail.
+* The storage is not encrypted by the application: whoever has the bucket's keys can read the reports.
+* The data of a report is loaded in memory whole, both to prepare it and to render it. The three-year limit is what bounds it.

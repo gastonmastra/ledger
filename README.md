@@ -31,6 +31,7 @@ It is a **.NET 10 modular monolith**: one deployable application made of indepen
 | History | Transactions newest first, paginated, filterable by wallet, category, contact and date range. |
 | Investments | Assets (shares, ETFs, crypto…) in any quote currency. **Buy** from a wallet (any currency), **sell** into a wallet and record holdings **already owned**; quantities with up to 12 decimals and unit prices with up to 8. The ledger records **cost** (average cost on sales, realized gains in *Investment gains*); holdings are valued at the latest **sell** price, which can be updated anytime without moving money. |
 | Reports | Per period (month, year or custom) and currency: income vs expenses, spending by category, net worth over time (money and investments stacked), investments over time and balance per wallet. Charts in the web dashboard, tables in the console. |
+| Audit | An **Excel** with every movement of a period, the balances of each wallet and the history of what was changed. It is prepared in the background and can be downloaded for 7 days. |
 
 ## Architecture
 
@@ -72,6 +73,7 @@ Ledger.slnx
 | Contacts | `contacts` | People of each user, linked to registered users by email | User registered, debt operation completed |
 | Debts | `debts` | Loans, splits, settlements, who-owes-whom | Users, contacts, wallets, ledger posting completed/rejected |
 | Investments | `investments` | Assets, holdings (quantity, cost basis, realized gains), trades and prices | Investment posting completed/rejected |
+| Reports | `reports` | Reports requested as files (the ledger audit); the files are in an object storage | Ledger audit data ready/failed |
 
 ### How modules communicate
 
@@ -169,6 +171,7 @@ All endpoints need a Keycloak access token. Explore them with Scalar at `/scalar
 | GET/POST/PUT | `/api/investments/assets`, `/{id}`, POST `/{id}/archive`, GET/POST `/{id}/prices` | Assets with holdings and valuation; prices |
 | POST | `/api/investments/trades/buy`, `/sell`, `/opening` | Asynchronous: `202` plus a trade |
 | GET | `/api/investments/trades?assetId&page`, `/{id}`, `/api/investments/summary`, `/api/investments/report?from&to&currency&timeZone` | Trades; totals per currency; value over time |
+| GET/POST/DELETE | `/api/report-files`, `/{id}`, GET `/{id}/content` | Reports as files (the ledger audit in Excel). Asynchronous: `202` plus a report to poll, then download it |
 
 Errors are RFC 7807 problem details. Business rule violations return `400` with a `code`, for example `ledger.insufficient_funds`.
 
@@ -178,7 +181,7 @@ Errors are RFC 7807 problem details. Business rule violations return `400` with 
 
 ## Console client
 
-`Ledger.Console` is a client of the HTTP API. On start it opens the browser on the Keycloak login page (authorization code + PKCE) and receives the result on `http://127.0.0.1:7890/callback/`. Then it waits up to 30 seconds for the API (`/health`); if the API is not running it tells you how to start it. Menus: summary, wallets, transactions, categories, contacts, tags, debts and splits, investments, pending wallet assignments and reports. Every operation asks "When" (ENTER = now). The API URL and Keycloak settings are in `src/Ledger.Console/appsettings.json` (use `Api__BaseUrl=http://localhost:8081` for the containerised API).
+`Ledger.Console` is a client of the HTTP API. On start it opens the browser on the Keycloak login page (authorization code + PKCE) and receives the result on `http://127.0.0.1:7890/callback/`. Then it waits up to 30 seconds for the API (`/health`); if the API is not running it tells you how to start it. Menus: summary, wallets, transactions, categories, contacts, tags, debts and splits, investments, pending wallet assignments and reports (with the audit in Excel). Every operation asks "When" (ENTER = now). The API URL and Keycloak settings are in `src/Ledger.Console/appsettings.json` (use `Api__BaseUrl=http://localhost:8081` for the containerised API).
 
 ## Tests
 
