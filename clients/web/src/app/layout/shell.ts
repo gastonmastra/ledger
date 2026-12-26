@@ -37,6 +37,7 @@ export class Shell {
 
   protected readonly nav: NavItem[] = [
     { path: '/', label: $localize`:@@nav.dashboard:Dashboard`, icon: 'home' },
+    { path: '/analysis', label: $localize`:@@nav.analysis:Analysis`, icon: 'chart' },
     { path: '/wallets', label: $localize`:@@nav.wallets:Wallets`, icon: 'wallet' },
     { path: '/transactions', label: $localize`:@@nav.transactions:Transactions`, icon: 'list' },
     { path: '/debts', label: $localize`:@@nav.debts:Debts & splits`, icon: 'scale' },
@@ -52,7 +53,7 @@ export class Shell {
   ];
 
   /** Items shown in the mobile bottom bar; the rest are in the menu. */
-  protected readonly bottomNav = this.nav.slice(0, 4);
+  protected readonly bottomNav = this.nav.filter((item) => item.path !== '/analysis').slice(0, 4);
 
   protected readonly pending = rxResource({
     params: () => this.changes.version(),

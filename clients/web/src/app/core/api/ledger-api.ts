@@ -2,6 +2,7 @@ import { HttpClient, HttpContext, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import {
+  Analysis,
   Asset,
   AssetPrice,
   BooksLock,
@@ -344,6 +345,14 @@ export class LedgerApi {
     if (currency) params = params.set('currency', currency);
 
     return this.http.get<Report>(`${this.base}/reports`, { params });
+  }
+
+  /** @param month yyyy-MM */
+  analysis(month: string, currency: Currency | null, timeZone: string): Observable<Analysis> {
+    let params = new HttpParams().set('month', month).set('timeZone', timeZone);
+    if (currency) params = params.set('currency', currency);
+
+    return this.http.get<Analysis>(`${this.base}/analysis`, { params });
   }
 
   // Investments

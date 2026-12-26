@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, ParamMap } from '@angular/router';
 import { DatePipe } from '@angular/common';
 import { LedgerApi } from '../../core/api/ledger-api';
 import { Transaction, TransactionFilter } from '../../core/api/models';
@@ -70,11 +70,8 @@ export class TransactionsPage {
   private readonly confirm = inject(ConfirmService);
   private readonly operations = inject(OperationActions);
 
-  protected readonly filters = signal<Filters>({
-    ...EMPTY_FILTERS,
-    // From the Tags page: only what has that tag.
-    tagId: inject(ActivatedRoute).snapshot.queryParamMap.get('tag') ?? '',
-  });
+  /** Other pages link here with filters: Tags (tag) and Analysis (category, from and to). */
+  protected readonly filters = signal<Filters>(filtersFromUrl(inject(ActivatedRoute).snapshot.queryParamMap));
   protected readonly page = signal(1);
   /** Also show changed and deleted versions and their reversals. */
   protected readonly includeHistory = signal(false);
@@ -111,7 +108,7 @@ export class TransactionsPage {
     const chips: FilterChip[] = [];
 
     if (f.walletId) chips.push({ key: 'walletId', label: $localize`:@@transactions.chipWallet:Wallet: ${name(this.wallets.value(), f.walletId)}:name:` });
-    if (f.categoryId) chips.push({ key: 'categoryId', label: $localize`:@@transactions.chipCategory:Category: ${name(this.categories.value(), f.categoryId)}:name:` });
+    if (f.categoryId) chips.push({ key: 'categoryId', label: $localize`:@@transactions.chipCategory:Category: ${this.categoryName(f.categoryId)}:name:` });
     if (f.contactId) chips.push({ key: 'contactId', label: $localize`:@@transactions.chipContact:Contact: ${name(this.contacts.value(), f.contactId)}:name:` });
     if (f.tagId) chips.push({ key: 'tagId', label: $localize`:@@transactions.chipTag:Tag: ${name(this.tags.value(), f.tagId)}:name:` });
     if (f.from) chips.push({ key: 'from', label: $localize`:@@transactions.chipFrom:From ${f.from}:date:` });
@@ -120,6 +117,13 @@ export class TransactionsPage {
 
     return chips;
   });
+
+  /** Uncategorized is a system account: it can be filtered by, but it is not in the list of categories. */
+  private categoryName(id: string): string {
+    const categories = this.categories.value();
+    if (!categories) return '…';
+    return categories.find((c) => c.id === id)?.name ?? $localize`:@@movement.uncategorized:Uncategorized`;
+  }
 
   protected openFilters(): void {
     void this.dialogs.open<void, TransactionFiltersData>(TransactionFiltersPanel, {
@@ -290,6 +294,21 @@ export class TransactionsPage {
       this.changes.notify();
     }
   }
+}
+
+function filtersFromUrl(params: ParamMap): Filters {
+  const day = (name: string) => {
+    const value = params.get(name) ?? '';
+    return /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(value)) ? value : '';
+  };
+
+  return {
+    ...EMPTY_FILTERS,
+    tagId: params.get('tag') ?? '',
+    categoryId: params.get('category') ?? '',
+    from: day('from'),
+    to: day('to'),
+  };
 }
 
 function toQuery(filters: Filters, page: number): TransactionFilter {

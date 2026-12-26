@@ -5627,8 +5627,8 @@
         </context-group>
       </trans-unit>
       <trans-unit id="transactions.chipCategory" datatype="html">
-        <source>Category: <x id="name" equiv-text="name(this.categories.value(), f.categoryId)"/></source>
-        <target state="translated">Categoría: <x id="name" equiv-text="name(this.categories.value(), f.categoryId)"/></target>
+        <source>Category: <x id="name" equiv-text="this.categoryName(f.categoryId)"/></source>
+        <target state="translated">Categoría: <x id="name" equiv-text="this.categoryName(f.categoryId)"/></target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/transactions/transactions-page.ts</context>
           <context context-type="linenumber">114</context>
@@ -6848,6 +6848,406 @@
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/layout/shell.ts</context>
           <context context-type="linenumber">50</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="analysis.title" datatype="html">
+        <source>Analysis</source>
+        <target state="translated">Análisis</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/analysis/analysis-page.ts</context>
+          <context context-type="linenumber">22,23</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="analysis.subtitle" datatype="html">
+        <source>How the month is going: what you spend, what you save and what changes your net worth.</source>
+        <target state="translated">Cómo va el mes: qué gastas, qué ahorras y qué cambia tu patrimonio.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/analysis/analysis-page.ts</context>
+          <context context-type="linenumber">23,25</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="analysis.previousMonth" datatype="html">
+        <source>Previous month</source>
+        <target state="translated">Mes anterior</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/analysis/analysis-page.ts</context>
+          <context context-type="linenumber">27,28</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="analysis.nextMonth" datatype="html">
+        <source>Next month</source>
+        <target state="translated">Mes siguiente</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/analysis/analysis-page.ts</context>
+          <context context-type="linenumber">29,31</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="analysis.loadError" datatype="html">
+        <source>The analysis could not be loaded.</source>
+        <target state="translated">No se pudo cargar el análisis.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/analysis/analysis-page.ts</context>
+          <context context-type="linenumber">45,46</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/analysis/analysis-page.ts</context>
+          <context context-type="linenumber">57,59</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="analysis.retry" datatype="html">
+        <source>Try again</source>
+        <target state="translated">Reintentar</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/analysis/analysis-page.ts</context>
+          <context context-type="linenumber">46,47</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="analysis.netWorth" datatype="html">
+        <source>Net worth</source>
+        <target state="translated">Patrimonio</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/analysis/analysis-page.ts</context>
+          <context context-type="linenumber">56,57</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/analysis/net-worth-block.ts</context>
+          <context context-type="linenumber">15,17</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="analysis.goalTitle" datatype="html">
+        <source>When will I have that money?</source>
+        <target state="translated">¿Cuándo tendré ese dinero?</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/analysis/goal-calculator.ts</context>
+          <context context-type="linenumber">14,15</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="analysis.goalReached" datatype="html">
+        <source>You already have it.</source>
+        <target state="translated">Ya lo tienes.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/analysis/goal-calculator.ts</context>
+          <context context-type="linenumber">43,45</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="analysis.goalNever" datatype="html">
+        <source>You will not get there at this pace.</source>
+        <target state="translated">A este ritmo no llegas.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/analysis/goal-calculator.ts</context>
+          <context context-type="linenumber">46,48</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="analysis.goalMonths" datatype="html">
+        <source>{VAR_PLURAL, plural, =1 {In 1 month} other {In <x id="INTERPOLATION"/> months}}</source>
+        <target state="translated">{VAR_PLURAL, plural, =1 {En 1 mes} other {En <x id="INTERPOLATION"/> meses}}</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/analysis/goal-calculator.ts</context>
+          <context context-type="linenumber">50,51</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="analysis.goalHint" datatype="html">
+        <source>Write how much you need. Change what you save each month to try other plans.</source>
+        <target state="translated">Escribe cuánto necesitas. Cambia lo que ahorras cada mes para probar otros planes.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/analysis/goal-calculator.ts</context>
+          <context context-type="linenumber">55,58</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="analysis.goalTarget" datatype="html">
+        <source>I need</source>
+        <target state="translated">Necesito</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/analysis/goal-calculator.ts</context>
+          <context context-type="linenumber">69</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="analysis.goalSaved" datatype="html">
+        <source>Already saved</source>
+        <target state="translated">Ya ahorrado</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/analysis/goal-calculator.ts</context>
+          <context context-type="linenumber">70</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="analysis.goalMonthly" datatype="html">
+        <source>Saved each month</source>
+        <target state="translated">Ahorro al mes</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/analysis/goal-calculator.ts</context>
+          <context context-type="linenumber">71</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="analysis.noNetWorth" datatype="html">
+        <source>Nothing in this currency in this month.</source>
+        <target state="translated">No hay nada en esta moneda en este mes.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/analysis/net-worth-block.ts</context>
+          <context context-type="linenumber">17,19</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="analysis.monthStart" datatype="html">
+        <source>At the start</source>
+        <target state="translated">Al empezar</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/analysis/net-worth-block.ts</context>
+          <context context-type="linenumber">20</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="analysis.change" datatype="html">
+        <source>Change</source>
+        <target state="translated">Cambio</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/analysis/net-worth-block.ts</context>
+          <context context-type="linenumber">22</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="analysis.whatChanged" datatype="html">
+        <source>What changed it</source>
+        <target state="translated">Qué lo cambió</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/analysis/net-worth-block.ts</context>
+          <context context-type="linenumber">25,26</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="analysis.savings" datatype="html">
+        <source>Savings</source>
+        <target state="translated">Ahorro</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/analysis/net-worth-block.ts</context>
+          <context context-type="linenumber">28,29</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/analysis/savings-block.ts</context>
+          <context context-type="linenumber">18,19</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/analysis/savings-block.ts</context>
+          <context context-type="linenumber">60</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="analysis.investments" datatype="html">
+        <source>Investments</source>
+        <target state="translated">Inversiones</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/analysis/net-worth-block.ts</context>
+          <context context-type="linenumber">32,33</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="analysis.other" datatype="html">
+        <source>Other</source>
+        <target state="translated">Otros</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/analysis/net-worth-block.ts</context>
+          <context context-type="linenumber">38,39</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="analysis.otherHint" datatype="html">
+        <source>Opening balances, debts from before, adjustments, currency exchange and assets you already had.</source>
+        <target state="translated">Saldos iniciales, deudas de antes, ajustes, cambio de divisa y activos que ya tenías.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/analysis/net-worth-block.ts</context>
+          <context context-type="linenumber">39,41</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="analysis.now" datatype="html">
+        <source>Now</source>
+        <target state="translated">Ahora</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/analysis/net-worth-block.ts</context>
+          <context context-type="linenumber">57</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="analysis.monthEnd" datatype="html">
+        <source>At the end</source>
+        <target state="translated">Al acabar</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/analysis/net-worth-block.ts</context>
+          <context context-type="linenumber">58</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="analysis.savedInMonth" datatype="html">
+        <source>Saved in the month</source>
+        <target state="translated">Ahorro del mes</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/analysis/savings-block.ts</context>
+          <context context-type="linenumber">20</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="analysis.savingsRate" datatype="html">
+        <source>Savings rate</source>
+        <target state="translated">Tasa de ahorro</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/analysis/savings-block.ts</context>
+          <context context-type="linenumber">21,22</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="analysis.averageSavings" datatype="html">
+        <source>Average per month</source>
+        <target state="translated">Media al mes</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/analysis/savings-block.ts</context>
+          <context context-type="linenumber">23</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="analysis.savingsHint" datatype="html">
+        <source>Income minus expenses. Buying investments counts as saving.</source>
+        <target state="translated">Ingresos menos gastos. Comprar inversiones cuenta como ahorro.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/analysis/savings-block.ts</context>
+          <context context-type="linenumber">26,28</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="analysis.savingsByMonth" datatype="html">
+        <source>Savings in the last 12 months</source>
+        <target state="translated">Ahorro de los últimos 12 meses</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/analysis/savings-block.ts</context>
+          <context context-type="linenumber">28,29</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/analysis/savings-block.ts</context>
+          <context context-type="linenumber">30,32</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="analysis.noMovements" datatype="html">
+        <source>No income or expenses in these 12 months.</source>
+        <target state="translated">No hay ingresos ni gastos en estos 12 meses.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/analysis/savings-block.ts</context>
+          <context context-type="linenumber">32,35</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="analysis.spending" datatype="html">
+        <source>Spending</source>
+        <target state="translated">Gasto</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/analysis/spending-block.ts</context>
+          <context context-type="linenumber">18,19</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="analysis.spentInMonth" datatype="html">
+        <source>Spent in the month</source>
+        <target state="translated">Gasto del mes</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/analysis/spending-block.ts</context>
+          <context context-type="linenumber">20</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="analysis.vsPrevious" datatype="html">
+        <source>Against the previous month</source>
+        <target state="translated">Frente al mes anterior</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/analysis/spending-block.ts</context>
+          <context context-type="linenumber">24,25</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="analysis.vsAverage" datatype="html">
+        <source>Against the average</source>
+        <target state="translated">Frente a la media</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/analysis/spending-block.ts</context>
+          <context context-type="linenumber">34,35</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="analysis.averageOf" datatype="html">
+        <source>{VAR_PLURAL, plural, =1 {average of 1 month} other {average of <x id="INTERPOLATION"/> months}}</source>
+        <target state="translated">{VAR_PLURAL, plural, =1 {media de 1 mes} other {media de <x id="INTERPOLATION"/> meses}}</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/analysis/spending-block.ts</context>
+          <context context-type="linenumber">41,42</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="analysis.noHistory" datatype="html">
+        <source>There is no history to compare with yet.</source>
+        <target state="translated">Aún no hay historial para comparar.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/analysis/spending-block.ts</context>
+          <context context-type="linenumber">48,49</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="analysis.partial" datatype="html">
+        <source>The month is not over: the others count only up to day <x id="INTERPOLATION" equiv-text="{{ data.comparedDays }}"/>.</source>
+        <target state="translated">El mes no ha terminado: los demás cuentan solo hasta el día <x id="INTERPOLATION" equiv-text="{{ data.comparedDays }}"/>.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/analysis/spending-block.ts</context>
+          <context context-type="linenumber">50,53</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="analysis.pace" datatype="html">
+        <source>Accumulated spending, day by day</source>
+        <target state="translated">Gasto acumulado, día a día</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/analysis/spending-block.ts</context>
+          <context context-type="linenumber">54,55</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/analysis/spending-block.ts</context>
+          <context context-type="linenumber">55,57</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="analysis.noSpending" datatype="html">
+        <source>No spending in this month.</source>
+        <target state="translated">No hay gastos en este mes.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/analysis/spending-block.ts</context>
+          <context context-type="linenumber">57,60</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="analysis.byCategory" datatype="html">
+        <source>By category</source>
+        <target state="translated">Por categoría</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/analysis/spending-block.ts</context>
+          <context context-type="linenumber">61,62</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="analysis.category" datatype="html">
+        <source>Category</source>
+        <target state="translated">Categoría</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/analysis/spending-block.ts</context>
+          <context context-type="linenumber">65,66</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="analysis.thisMonth" datatype="html">
+        <source>Month</source>
+        <target state="translated">Mes</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/analysis/spending-block.ts</context>
+          <context context-type="linenumber">66,67</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/analysis/spending-block.ts</context>
+          <context context-type="linenumber">135</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="analysis.average" datatype="html">
+        <source>Average</source>
+        <target state="translated">Media</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/analysis/spending-block.ts</context>
+          <context context-type="linenumber">68,69</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/analysis/spending-block.ts</context>
+          <context context-type="linenumber">146</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="analysis.difference" datatype="html">
+        <source>Difference</source>
+        <target state="translated">Diferencia</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/analysis/spending-block.ts</context>
+          <context context-type="linenumber">69,71</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="nav.analysis" datatype="html">
+        <source>Analysis</source>
+        <target state="translated">Análisis</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/layout/shell.ts</context>
+          <context context-type="linenumber">40</context>
         </context-group>
       </trans-unit>
     </body>
