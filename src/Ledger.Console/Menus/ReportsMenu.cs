@@ -5,7 +5,7 @@ using SystemConsole = System.Console;
 namespace Ledger.Console.Menus;
 
 /// <summary>Text version of the dashboard charts: income vs expenses, spending, net worth and wallets.</summary>
-public sealed class ReportsMenu(LedgerApiClient api) : Menu
+public sealed partial class ReportsMenu(LedgerApiClient api) : Menu
 {
     private const int BarWidth = 30;
 
@@ -18,6 +18,7 @@ public sealed class ReportsMenu(LedgerApiClient api) : Menu
         ("Another month", ct => ShowAsync(MonthRange(ReadMonth()), ct)),
         ("Another year", ct => ShowAsync(YearRange(new DateTime(ReadYear(), 1, 1)), ct)),
         ("Custom range", ct => ShowAsync(CustomRange(), ct)),
+        ("Monthly analysis", ShowAnalysisAsync),
         ("Audit (Excel)", DownloadAuditAsync)
     ];
 

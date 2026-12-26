@@ -107,7 +107,20 @@ public sealed record ReportWallet(Guid WalletId, string Name, decimal Balance);
 public sealed record Report(
     string Currency, IReadOnlyList<string> Currencies, string Granularity, decimal TotalIncome, decimal TotalExpenses,
     IReadOnlyList<ReportBucket> Buckets, IReadOnlyList<CategoryAmount> SpendingByCategory,
-    IReadOnlyList<ReportWallet> WalletBalances);
+    IReadOnlyList<ReportWallet> WalletBalances, decimal OpeningNetWorth = 0);
+
+public sealed record PeriodAmounts(decimal Income, decimal Expenses);
+
+public sealed record DayPace(int Day, decimal? Current, decimal? Average);
+
+public sealed record CategoryComparison(Guid AccountId, string Name, string Purpose, decimal Current, decimal Previous, decimal? Average);
+
+public sealed record MonthAmounts(string Month, decimal Income, decimal Expenses);
+
+public sealed record Analysis(
+    string Currency, IReadOnlyList<string> Currencies, string Month, int ComparedDays, bool IsPartial, int AverageMonths,
+    PeriodAmounts Current, PeriodAmounts Previous, PeriodAmounts? Average, decimal? AverageMonthlySavings,
+    IReadOnlyList<DayPace> Pace, IReadOnlyList<CategoryComparison> Categories, IReadOnlyList<MonthAmounts> Months);
 
 public sealed record SplitPayer(Guid PersonId, decimal Amount, Guid? WalletId = null);
 
@@ -173,7 +186,8 @@ public sealed record InvestmentsTotal(string Currency, decimal Value, decimal Co
 public sealed record InvestmentsBucket(DateTimeOffset Start, decimal Value, decimal Cost);
 
 public sealed record InvestmentsReport(
-    string Currency, IReadOnlyList<string> Currencies, string Granularity, IReadOnlyList<InvestmentsBucket> Buckets, decimal RealizedGain);
+    string Currency, IReadOnlyList<string> Currencies, string Granularity, IReadOnlyList<InvestmentsBucket> Buckets, decimal RealizedGain,
+    decimal OpeningValue = 0, decimal OpeningCost = 0);
 
 // Report files
 
