@@ -17,7 +17,8 @@ public sealed class ReportsMenu(LedgerApiClient api) : Menu
         ("This year", ct => ShowAsync(YearRange(DateTime.Now), ct)),
         ("Another month", ct => ShowAsync(MonthRange(ReadMonth()), ct)),
         ("Another year", ct => ShowAsync(YearRange(new DateTime(ReadYear(), 1, 1)), ct)),
-        ("Custom range", ct => ShowAsync(CustomRange(), ct))
+        ("Custom range", ct => ShowAsync(CustomRange(), ct)),
+        ("Audit (Excel)", DownloadAuditAsync)
     ];
 
     private async Task ShowAsync((DateTimeOffset From, DateTimeOffset To, string Title) period, CancellationToken ct)
@@ -106,6 +107,99 @@ public sealed class ReportsMenu(LedgerApiClient api) : Menu
             SystemConsole.WriteLine($"{Truncate(wallet.Name, 20),-20} {Bar(Math.Abs(wallet.Balance), maxWallet),-BarWidth} {Money(wallet.Balance, report)}");
 
         ConsoleUi.Pause();
+    }
+
+    /// <summary>Requests the ledger audit, waits for it and saves it where the user says.</summary>
+    private async Task DownloadAuditAsync(CancellationToken ct)
+    {
+        var period = ReadAuditPeriod();
+        var report = await api.RequestAuditAsync(period.From, period.To, ct);
+
+        SystemConsole.WriteLine($"Preparing the audit of {period.Title}. It can take a moment...");
+        report = await api.WaitForReportAsync(report, ct);
+
+        if (report.Status != "Completed")
+        {
+            ConsoleUi.Error(report.FailureReason switch
+            {
+                "report.timed_out" => "It took too long. Request it again.",
+                "report.unsupported_data" => "It could not be generated. Request it again.",
+                _ when report.Status == "Pending" => "It is taking longer than usual. Request it again later.",
+                _ => $"The report could not be generated ({report.FailureReason ?? report.Status})."
+            });
+            ConsoleUi.Pause();
+            return;
+        }
+
+        while (true)
+        {
+            var path = ReadDestination(report.FileName);
+
+            try
+            {
+                await SaveAsync(report.Id, path, ct);
+                ConsoleUi.Success($"Saved to {path}");
+                return;
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                ConsoleUi.Error($"It could not be saved there: {ex.Message}");
+            }
+        }
+    }
+
+    private static (DateTimeOffset From, DateTimeOffset To, string Title) ReadAuditPeriod()
+    {
+        List<Tuple<string, Func<(DateTimeOffset, DateTimeOffset, string)>>> periods =
+        [
+            new("This month", () => MonthRange(DateTime.Now)),
+            new("This year", () => YearRange(DateTime.Now)),
+            new("Another month", () => MonthRange(ReadMonth())),
+            new("Another year", () => YearRange(new DateTime(ReadYear(), 1, 1))),
+            new("Custom range", CustomRange)
+        ];
+
+        return ConsoleUi.Choose("Period", periods, p => p.Item1)!.Item2();
+    }
+
+    /// <summary>A file or a folder; never an existing file without asking first.</summary>
+    private static string ReadDestination(string fileName)
+    {
+        while (true)
+        {
+            var input = ConsoleUi.ReadText($"Save to (file or folder, ENTER = {Path.Combine(Environment.CurrentDirectory, fileName)}): ", optional: true);
+
+            if (input == "~" || input.StartsWith("~/", StringComparison.Ordinal))
+                input = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile) + input[1..];
+
+            var path = Path.GetFullPath(input.Length == 0 ? fileName : input);
+
+            if (Directory.Exists(path) || Path.EndsInDirectorySeparator(path))
+                path = Path.Combine(path, fileName);
+
+            if (!Directory.Exists(Path.GetDirectoryName(path)))
+                ConsoleUi.Error($"The folder {Path.GetDirectoryName(path)} does not exist.");
+            else if (!File.Exists(path) || ConsoleUi.Confirm($"{path} already exists. Replace it?"))
+                return path;
+        }
+    }
+
+    /// <summary>Downloads next to the destination and then moves it: a failed download never damages an existing file.</summary>
+    private async Task SaveAsync(Guid reportId, string path, CancellationToken ct)
+    {
+        var partial = $"{path}.{Guid.NewGuid():N}.part";
+
+        try
+        {
+            await using (var file = new FileStream(partial, FileMode.CreateNew, FileAccess.Write))
+                await api.DownloadReportAsync(reportId, file, ct);
+
+            File.Move(partial, path, overwrite: true);
+        }
+        finally
+        {
+            File.Delete(partial);
+        }
     }
 
     private static (DateTimeOffset, DateTimeOffset, string) MonthRange(DateTime anyDay)

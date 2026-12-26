@@ -174,3 +174,11 @@ public sealed record InvestmentsBucket(DateTimeOffset Start, decimal Value, deci
 
 public sealed record InvestmentsReport(
     string Currency, IReadOnlyList<string> Currencies, string Granularity, IReadOnlyList<InvestmentsBucket> Buckets, decimal RealizedGain);
+
+// Report files
+
+/// <param name="Status">Pending, Completed, Failed or Expired.</param>
+/// <param name="FailureReason">A stable code, e.g. "report.timed_out".</param>
+public sealed record ReportFile(
+    Guid Id, string Type, DateTimeOffset From, DateTimeOffset To, string Status, string? FailureReason, string FileName,
+    long? SizeBytes, DateTimeOffset? ExpiresAt);
