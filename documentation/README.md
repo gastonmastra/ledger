@@ -30,6 +30,7 @@ For a quick start see the [root README](../README.md). For database migrations s
 22. [Debts per person, tags, and no more groups](#22-debts-per-person-tags-and-no-more-groups)
 23. [Cancelled debts](#23-cancelled-debts)
 24. [Report files: the ledger audit](#24-report-files-the-ledger-audit)
+25. [Monthly analysis](#25-monthly-analysis)
 
 ---
 
@@ -647,6 +648,7 @@ Added on branch `feature/ledger-enhancements`, to the API, the web app and the c
 * **Income and expenses:** only Income and Expense accounts, so opening balances, currency exchange and balance adjustments are excluded.
 * **Net worth:** the cumulative wallets + owed to me − I owe + pending at the end of each bucket, including history before the period. Each bucket also returns its parts (`wallets` — pending settlements included —, `owedToMe`, `iOwe`; `netWorth = wallets + owedToMe − iOwe`, added on branch `feature/net-worth-breakdown`). The web chart *Net worth over time* draws each part on its own line (I owe as negative, plus Investments when there are any) and the **total net worth** (parts + investments) as a thicker line on top; hovering lists every part and the total.
 * **Spending by category**, and the **balance per wallet** at the end of the period.
+* `openingNetWorth` is the net worth in money just before the period (§25).
 
 ### 14.4 Problems found and fixed
 
@@ -1680,3 +1682,63 @@ A value in `ReportType`, a request/answer pair in the Contracts of the module th
 * **AWS** (§18) is not prepared: `infra/terraform` needs a bucket, permissions and the `ObjectStorage__*` variables. Until then the API would keep the files in the container, so with more than one task a download could fail.
 * The storage is not encrypted by the application: whoever has the bucket's keys can read the reports.
 * The data of a report is loaded in memory whole, both to prepare it and to render it. The three-year limit is what bounds it.
+
+## 25. Monthly analysis
+
+Added on branch `feature/analysis`, to the API, the web app and the console. One month in one currency, to help with three decisions: **spend less**, **save for something** and **see the net worth grow**. It uses the data that was already there: no new tables, no migrations, nothing posted to the ledger.
+
+### 25.1 Decisions (asked before building)
+
+| Topic | Decision |
+| --- | --- |
+| Where | A new page, **Analysis**. The dashboard keeps all its charts. |
+| Currencies | One at a time, **without conversion**. |
+| Reference | The average of the **3 complete months** before the selected one: it follows recent habits. |
+| Savings goal | A **calculator that saves nothing**. |
+| Savings rate | (income − expenses) / income. Buying investments counts as saving: it is not an expense. |
+| Net worth | Includes the investments at **market value**, like the dashboard chart. |
+
+### 25.2 Rules
+
+* **Income and expenses** follow the rules of §14.3: only Income and Expense accounts, only current versions, and my part of a split.
+* **What is compared.** While the month is running, on day D the other months count up to the end of their day D (or their last day, if they are shorter). A closed month, or the last day of the running one, is compared with complete months. Days are cut in the user's time zone.
+* **Average.** Only months that were complete since the first income or expense in that currency; the month in which the user started does not count, unless they started on the 1st. A later month without spending counts as 0. `averageMonths` (0 to 3) says how many were used; with 0 the clients show no comparison, not even with the previous month, which would be incomplete.
+* **Accumulated line.** Always days 1 to 31: a short month keeps its last value.
+* **Percentages** are shown only when the reference is above 0. Without income the savings rate is "—".
+* **Calculator:** (target − saved) / monthly savings, rounded up. The monthly savings start with the average of the complete months and can be changed. With 0 or less (or more than 100 years) it says that the goal is not reached, without inventing a date.
+
+What changed the net worth, for a period:
+
+| Part | Calculation |
+| --- | --- |
+| Total | (money + investments at the end) − (money + investments at the start) |
+| Savings | income − expenses |
+| Investments | Δ value − Δ cost + realized gains |
+| Other | total − savings − investments: opening balances, existing debts, adjustments, currency exchange, assets already owned. Hidden when it is 0. |
+
+Buying an asset whose price does not move leaves the four at 0.
+
+### 25.3 API
+
+`GET /api/analysis?month=2026-12&currency=EUR&timeZone=Europe/Madrid` (Transactions). `month` empty is the current one in the user's time zone; a future or malformed month is a `400`. `currency` empty is the most active of the month, with the same code as `/api/reports` (`ReportCurrency`).
+
+* The arithmetic is in `MonthlyAnalysis`, a pure class without EF. The query groups by account and day in PostgreSQL (in the user's time zone) and reads only the 12 months it needs.
+* Two reports gained optional fields: `openingNetWorth` in `/api/reports`, and `openingValue` and `openingCost` in `/api/investments/report`. The **clients** put the net worth together from both, because Transactions cannot query Investments.
+
+### 25.4 Clients
+
+* **Web** (`features/analysis`): one component per block, with the calculations in pure files (`goal`, `net-worth-change`, `comparison`). A category opens its movements: `/transactions?category=<accountId>&from=&to=`. "Hide amounts" also masks the percentages and the calculator, whose fields can't be edited meanwhile. The bottom navigation of phones did not change: Analysis is in the menu.
+* **Dashboard:** the net worth and investments lines now stop today instead of staying flat until the end of the period; the axis still shows the whole month or year.
+* **Console:** Reports → *Monthly analysis*, with the three blocks as text and the calculator.
+
+### 25.5 Verified
+
+* **Unit:** day 30 against February, day 31 and the last day of a month, 0, 1 and 3 months of average, an incomplete first month and a month without spending. **Web:** the calculator, the net worth parts, the differences and the lines that stop today.
+* **Integration (Testcontainers):** an edited and a deleted expense, 23:30 and 00:30 in `Europe/Madrid`, two currencies, another user's data, the same totals as `/api/reports`, and opening figures equal to the end of the previous period.
+* **Real stack** (scratch database and vhost): the whole Playwright suite against the production build, with a new test that opens the movements of a category; a scripted console run; and the page checked empty, on a phone, in dark theme and with the amounts hidden.
+
+### 25.6 Limitations
+
+* The list of movements does not filter by currency, so it can show more than the total that was clicked.
+* A category that is paid late in the month (rent on the 28th) is missing from the comparison until that day arrives.
+* No trends per category or tag, recurring expenses, projections, budgets or saved goals.

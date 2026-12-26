@@ -1,6 +1,6 @@
 # Ledger Web
 
-Angular client of the Ledger API. It covers every feature: summary with **charts** (month, year or custom period), wallets (opening balance and balance adjustments), transactions (with filters), categories, contacts, loans, **existing debts**, splits, private **tags** (e.g. a trip) with their totals, **payments** (any amount, applied to the oldest debts first, with a live preview; partially paid and paid debts) and pending wallet assignments. Everything can be **edited, deleted and restored** with a reason and a full **history**; changes to shared operations are **reviewed** by the linked users involved; there is an **Activity** page, a **Reports** page (the ledger audit in Excel) and a **lock date** in Settings. Every form has a **When** field (date and time; future dates not allowed). It is available in **English and Spanish** and has **light and dark** themes, and it works on desktop and on phones.
+Angular client of the Ledger API. It covers every feature: summary with **charts** (month, year or custom period), wallets (opening balance and balance adjustments), transactions (with filters), categories, contacts, loans, **existing debts**, splits, private **tags** (e.g. a trip) with their totals, **payments** (any amount, applied to the oldest debts first, with a live preview; partially paid and paid debts) and pending wallet assignments. Everything can be **edited, deleted and restored** with a reason and a full **history**; changes to shared operations are **reviewed** by the linked users involved; there is an **Analysis** page (spending, savings and net worth of a month), an **Activity** page, a **Reports** page (the ledger audit in Excel) and a **lock date** in Settings. Every form has a **When** field (date and time; future dates not allowed). It is available in **English and Spanish** and has **light and dark** themes, and it works on desktop and on phones.
 
 | | |
 | --- | --- |
@@ -77,7 +77,7 @@ src/
     ├── ui/                    Reusable UI kit (import from 'src/app/ui')
     ├── layout/                App shell: sidebar, mobile bottom bar and menu, top bar
     └── features/              One folder per page: dashboard, wallets, transactions, investments,
-                               categories, contacts, debts, tags, pending, reports (+ shared dialogs)
+                               categories, contacts, debts, tags, pending, analysis, reports (+ shared dialogs)
 ```
 
 ## Design system
@@ -156,7 +156,8 @@ Amounts and dates follow the language (`€1,234.50` / `1234,50 €`). The label
 * **Errors:** `apiErrorInterceptor` retries `503 Not available yet` (a module still catching up) and shows other errors as a toast in the user's language.
 * **Eventual consistency:** after any change, `DataChanges.notify()` reloads the pages now and once more 1.5 s later, when the other modules have caught up (e.g. wallet balances). New wallets show *Setting up…* until the ledger has them.
 * **Dates** are chosen in local time and sent in UTC (`core/dates.ts`). The reports send the browser's IANA time zone, so days and months are cut where the user lives.
-* **Dashboard charts** (`features/dashboard/report-panel`): Month / Year / Custom with previous and next, and a currency selector (default: the currency with the most activity). Balance adjustments are not counted as income or expenses.
+* **Dashboard charts** (`features/dashboard/report-panel`): Month / Year / Custom with previous and next, and a currency selector (default: the currency with the most activity). Balance adjustments are not counted as income or expenses. The net worth and investments lines stop today.
+* **Analysis** (`features/analysis`): one month and currency in three blocks (spending, savings, net worth). The calculations are in pure files with their specs; the chart options it shares with the dashboard are in `features/shared/chart-options.ts`. `/transactions` accepts `tag`, `category`, `from` and `to` in the URL.
 * **Loans, splits, settlements and existing debts** are asynchronous in the API (*fire and notify*): the dialog closes as soon as the API accepts the operation, a toast says it is processing, and `OperationTracker` polls it and shows the result (recorded, or rejected with the reason).
 * **Cancelled debts** (`cancel-debt-dialog.ts`) close what is left of a debt without a wallet; they count as an expense or as income. In Spanish use *perdonar*: *cancelar una deuda* means paying it.
 

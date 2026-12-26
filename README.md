@@ -31,6 +31,7 @@ It is a **.NET 10 modular monolith**: one deployable application made of indepen
 | History | Transactions newest first, paginated, filterable by wallet, category, contact and date range. |
 | Investments | Assets (shares, ETFs, crypto…) in any quote currency. **Buy** from a wallet (any currency), **sell** into a wallet and record holdings **already owned**; quantities with up to 12 decimals and unit prices with up to 8. The ledger records **cost** (average cost on sales, realized gains in *Investment gains*); holdings are valued at the latest **sell** price, which can be updated anytime without moving money. |
 | Reports | Per period (month, year or custom) and currency: income vs expenses, spending by category, net worth over time (money and investments stacked), investments over time and balance per wallet. Charts in the web dashboard, tables in the console. |
+| Monthly analysis | One month and currency: spending against the previous month and the recent average (also per category), savings and savings rate with a goal calculator, and what changed the net worth (savings, investments, other). |
 | Audit | An **Excel** with every movement of a period, the balances of each wallet and the history of what was changed. It is prepared in the background and can be downloaded for 7 days. |
 
 ## Architecture
@@ -151,6 +152,7 @@ All endpoints need a Keycloak access token. Explore them with Scalar at `/scalar
 | POST | `/api/transactions/balance-adjustment` | Set a wallet to its real balance |
 | GET | `/api/summary` | Totals per currency, per wallet and per person |
 | GET | `/api/reports?from&to&currency&timeZone` | Figures for charts (daily up to 62 days, monthly above); each bucket has the net worth and its parts (wallets, owed to me, I owe) |
+| GET | `/api/analysis?month&currency&timeZone` | A month (`yyyy-MM`) against the previous one and the average of up to 3 complete months: spending per day and category, and the savings of 12 months |
 | GET/POST | `/api/pending-assignments`, `/{id}/assign` | Choose the wallet for money others recorded for me |
 | GET/POST | `/api/contacts`, `/{id}/link` | Contacts (linking a used contact sends a link request) |
 | GET/POST/DELETE | `/api/contacts/link-requests`, `/{id}/accept`, `/{id}/reject`, `DELETE /{id}`; GET `/api/debts/link-requests/{id}/preview` | Link requests and their preview |
@@ -181,7 +183,7 @@ Errors are RFC 7807 problem details. Business rule violations return `400` with 
 
 ## Console client
 
-`Ledger.Console` is a client of the HTTP API. On start it opens the browser on the Keycloak login page (authorization code + PKCE) and receives the result on `http://127.0.0.1:7890/callback/`. Then it waits up to 30 seconds for the API (`/health`); if the API is not running it tells you how to start it. Menus: summary, wallets, transactions, categories, contacts, tags, debts and splits, investments, pending wallet assignments and reports (with the audit in Excel). Every operation asks "When" (ENTER = now). The API URL and Keycloak settings are in `src/Ledger.Console/appsettings.json` (use `Api__BaseUrl=http://localhost:8081` for the containerised API).
+`Ledger.Console` is a client of the HTTP API. On start it opens the browser on the Keycloak login page (authorization code + PKCE) and receives the result on `http://127.0.0.1:7890/callback/`. Then it waits up to 30 seconds for the API (`/health`); if the API is not running it tells you how to start it. Menus: summary, wallets, transactions, categories, contacts, tags, debts and splits, investments, pending wallet assignments and reports (with the monthly analysis and the audit in Excel). Every operation asks "When" (ENTER = now). The API URL and Keycloak settings are in `src/Ledger.Console/appsettings.json` (use `Api__BaseUrl=http://localhost:8081` for the containerised API).
 
 ## Tests
 
