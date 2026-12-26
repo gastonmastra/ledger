@@ -15,10 +15,14 @@
     <PackageVersion Include="MassTransit" Version="8.5.10" />
     <PackageVersion Include="MassTransit.RabbitMQ" Version="8.5.10" />
 
+    <!-- Object storage (S3 protocol; production uses Hetzner Object Storage) -->
+    <PackageVersion Include="AWSSDK.S3" Version="4.1.100.2" />
+
     <!-- Hosting / web -->
     <PackageVersion Include="Microsoft.Extensions.Hosting" Version="10.0.4" />
     <PackageVersion Include="Microsoft.Extensions.Http" Version="10.0.4" />
     <PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.4" />
+    <PackageVersion Include="Microsoft.Extensions.Options.ConfigurationExtensions" Version="10.0.4" />
     <PackageVersion Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.4" />
     <PackageVersion Include="Microsoft.AspNetCore.OpenApi" Version="10.0.4" />
     <PackageVersion Include="Scalar.AspNetCore" Version="2.17.11" />
