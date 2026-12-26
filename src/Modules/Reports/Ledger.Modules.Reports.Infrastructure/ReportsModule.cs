@@ -2,6 +2,7 @@ using Ledger.BuildingBlocks.Application;
 using Ledger.BuildingBlocks.Infrastructure;
 using Ledger.BuildingBlocks.Infrastructure.Messaging;
 using Ledger.Modules.Reports.Application;
+using Ledger.Modules.Reports.Infrastructure.Excel;
 using Ledger.Modules.Reports.Infrastructure.Persistence;
 using Ledger.Modules.Transactions.Contracts;
 using MassTransit;
@@ -55,6 +56,7 @@ public static class ReportsModule
         services.AddModuleApplication(typeof(IReportsDbContext).Assembly);
         services.AddScoped<IReportsEventBus, ReportsEventBus>();
         services.AddSingleton<IReportRenderer, ExcelReportRenderer>();
+        services.AddHostedService<ReportCleanupRunner>();
         services.AddModuleMessaging<ReportsDbContext>(
             Name,
             typeof(LedgerAuditDataReadyConsumer),
