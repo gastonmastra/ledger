@@ -399,6 +399,42 @@ public sealed class LedgerApiClient(HttpClient http)
             $"api/investments/report?from={Uri.EscapeDataString(from.ToString("O"))}&to={Uri.EscapeDataString(to.ToString("O"))}" +
             $"&timeZone={Uri.EscapeDataString(TimeZoneInfo.Local.Id)}&currency={currency}", ct);
 
+    // Report files
+
+    /// <summary>The ledger audit (Excel) of everything in the period. The console is in English, so the file is too.</summary>
+    public Task<ReportFile> RequestAuditAsync(DateTimeOffset from, DateTimeOffset to, CancellationToken ct)
+        => SendAsync<ReportFile>(
+            HttpMethod.Post, "api/report-files",
+            new { type = "LedgerAudit", from, to, timeZone = TimeZoneInfo.Local.Id, language = "en" }, ct);
+
+    /// <summary>
+    /// Reports are generated in the background: wait for the outcome. The API gives up after ten minutes and
+    /// marks the report as failed, so this waits a bit longer than that.
+    /// </summary>
+    public async Task<ReportFile> WaitForReportAsync(ReportFile report, CancellationToken ct)
+    {
+        var deadline = DateTime.UtcNow.AddMinutes(12);
+
+        while (report.Status == "Pending" && DateTime.UtcNow < deadline)
+        {
+            await Task.Delay(1000, ct);
+            report = await GetAsync<ReportFile>($"api/report-files/{report.Id}", ct);
+        }
+
+        return report;
+    }
+
+    public async Task DownloadReportAsync(Guid reportId, Stream destination, CancellationToken ct)
+    {
+        using var response = await http.GetAsync(
+            $"api/report-files/{reportId}/content", HttpCompletionOption.ResponseHeadersRead, ct);
+
+        if (!response.IsSuccessStatusCode)
+            throw new ApiException(await ReadProblemAsync(response, ct));
+
+        await response.Content.CopyToAsync(destination, ct);
+    }
+
     private Task<T> GetAsync<T>(string path, CancellationToken ct) => SendAsync<T>(HttpMethod.Get, path, null, ct);
 
     private async Task<T> SendAsync<T>(HttpMethod method, string path, object? body, CancellationToken ct)
