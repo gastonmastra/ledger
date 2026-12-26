@@ -2,7 +2,7 @@
 
 Personal finance app: wallets, income/expenses, transfers, loans, splits, payments and tags, on a **double-entry ledger**. .NET 10 **modular monolith** (API + console) + **Angular** web client, Keycloak, PostgreSQL, RabbitMQ.
 
-Deeper references (read them before big changes): `documentation/README.md` (decisions, accounting model, flows, problems solved; sections 13–15 cover the web client, dates/reports and edits), `Migrations.md`, `README.md`, `clients/web/README.md`.
+Deeper references (read them before big changes): `documentation/README.md` (decisions, accounting model, flows, problems solved; sections 13–15 cover the web client, dates/reports and edits; 25 the monthly analysis), `Migrations.md`, `README.md`, `clients/web/README.md`.
 
 ## Working with the user
 
@@ -97,6 +97,10 @@ Modules: **Identity** (Keycloak `sub` → internal user, `ledger_user_id` claim 
 * `/api/report-files` (`/api/reports` is the dashboard, in Transactions). `202` + polling: `Pending → Completed | Failed`, then `Expired` after 7 days. `failureReason` is a **code** the clients translate.
 * Data goes through `IObjectStorage` (building blocks), never inside messages: Transactions writes `tmp/{id}.json` (`LedgerAuditData`, versioned with `SchemaVersion`) and Reports renders `files/{id}.xlsx` (ClosedXML). Keys derive from the report id, so retries replace the same file.
 * Section `ObjectStorage`: `FileSystem` by default (dev, tests), `S3` on the VPS (`REPORTS_S3_*`, in a Hetzner project other than the backups'). `ReportCleanupRunner` expires reports and deletes files.
+
+### Monthly analysis (documentation §25)
+* `GET /api/analysis` (Transactions): the arithmetic is in `MonthlyAnalysis` (pure, no EF). Same income/expense rules as `GetReportHandler`: change both together.
+* The net worth block is put together by the **clients** from `/api/reports` (`openingNetWorth`) and `/api/investments/report` (`openingValue`, `openingCost`): Transactions can't query Investments.
 
 ### Tags
 * `Tag` + `EntryTag` in Transactions, private to their owner, attached to the ledger **`EntryId`** (every version keeps them). Only income, expenses and splits. For splits they travel in `LedgerPostingRequested.InitiatorTagIds`. Changing tags is not a ledger change: no revision, no lock date.
