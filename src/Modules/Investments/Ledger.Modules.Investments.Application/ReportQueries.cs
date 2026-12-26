@@ -28,13 +28,17 @@ public sealed record InvestmentsAssetValueDto(Guid AssetId, string Name, string?
 /// <param name="Buckets">Same buckets as the ledger report for the same period and time zone.</param>
 /// <param name="AssetValues">Value of each holding at the end of the period.</param>
 /// <param name="RealizedGain">Gains and losses of the sales made in the period.</param>
+/// <param name="OpeningValue">Market value of the holdings just before the period starts.</param>
+/// <param name="OpeningCost">Cost basis of the holdings just before the period starts.</param>
 public sealed record InvestmentsReportDto(
     string Currency,
     IReadOnlyList<string> Currencies,
     ReportGranularity Granularity,
     IReadOnlyList<InvestmentsBucketDto> Buckets,
     IReadOnlyList<InvestmentsAssetValueDto> AssetValues,
-    decimal RealizedGain);
+    decimal RealizedGain,
+    decimal OpeningValue = 0,
+    decimal OpeningCost = 0);
 
 /// <param name="Currency">Null: the first currency the user invests in.</param>
 public sealed record GetInvestmentsReportQuery(
@@ -152,13 +156,17 @@ internal sealed class ReportHandlers(IInvestmentsDbContext dbContext)
             .Where(t => t.OccurredAt >= query.From)
             .Sum(t => t.RealizedGain);
 
+        var opening = inCurrency.Select(a => HoldingAt(trades[a.Id], prices[a.Id], query.From)).ToList();
+
         return new InvestmentsReportDto(
             currency.ToString(),
             currencies.Select(c => c.ToString()).ToList(),
             granularity,
             buckets,
             assetValues,
-            realized);
+            realized,
+            opening.Sum(o => o.Value),
+            opening.Sum(o => o.Cost));
     }
 
     /// <summary>Market value and cost of one holding with the trades and prices before <paramref name="before"/>.</summary>
