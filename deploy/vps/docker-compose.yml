@@ -55,6 +55,12 @@ services:
       # Tokens carry the public issuer; the signing keys are read through the internal address.
       Authentication__Authority: https://auth.${DOMAIN}/realms/ledger
       Authentication__MetadataAddress: http://keycloak:8080/realms/ledger/.well-known/openid-configuration
+      # Generated reports: a private bucket of their own, never the one of the backups (documentation §24).
+      ObjectStorage__Provider: S3
+      ObjectStorage__Endpoint: ${REPORTS_S3_ENDPOINT:?}
+      ObjectStorage__Bucket: ${REPORTS_S3_BUCKET:?}
+      ObjectStorage__AccessKey: ${REPORTS_S3_ACCESS_KEY:?}
+      ObjectStorage__SecretKey: ${REPORTS_S3_SECRET_KEY:?}
     depends_on:
       postgres:
         condition: service_healthy
