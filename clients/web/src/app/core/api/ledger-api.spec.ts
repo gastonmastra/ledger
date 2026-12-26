@@ -84,4 +84,25 @@ describe('LedgerApi', () => {
     api.linkPreview('r1').subscribe();
     expect(http.expectOne('/api/debts/link-requests/r1/preview').request.method).toBe('GET');
   });
+
+  it('requests, lists, downloads and deletes report files', () => {
+    const request = {
+      type: 'LedgerAudit' as const, from: '2026-09-01T00:00:00Z', to: '2026-09-30T23:59:59Z', timeZone: 'UTC', language: 'en',
+      walletIds: ['w1'],
+    };
+    api.requestReportFile(request).subscribe();
+    const post = http.expectOne('/api/report-files');
+    expect(post.request.method).toBe('POST');
+    expect(post.request.body).toEqual(request);
+
+    api.reportFiles(2, 10).subscribe();
+    const list = http.expectOne((r) => r.url === '/api/report-files' && r.method === 'GET');
+    expect(list.request.params.get('page')).toBe('2');
+
+    api.reportFileContent('r1').subscribe();
+    expect(http.expectOne('/api/report-files/r1/content').request.responseType).toBe('blob');
+
+    api.deleteReportFile('r1').subscribe();
+    expect(http.expectOne('/api/report-files/r1').request.method).toBe('DELETE');
+  });
 });

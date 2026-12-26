@@ -47,6 +47,7 @@ export class Shell {
     { path: '/pending', label: $localize`:@@nav.pending:Pending`, icon: 'inbox' },
     { path: '/changes', label: $localize`:@@nav.changes:Changes to review`, icon: 'review' },
     { path: '/activity', label: $localize`:@@nav.activity:Activity`, icon: 'bell' },
+    { path: '/reports', label: $localize`:@@nav.reports:Reports`, icon: 'document' },
     { path: '/settings', label: $localize`:@@nav.settings:Settings`, icon: 'cog' },
   ];
 

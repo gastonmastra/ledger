@@ -1,4 +1,4 @@
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpContext, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import {
@@ -28,6 +28,8 @@ import {
   PagedResult,
   PendingAssignment,
   Report,
+  ReportFile,
+  ReportFileRequest,
   ReviseOperationRequest,
   ReviseTransactionRequest,
   RecordPaymentRequest,
@@ -46,6 +48,7 @@ import {
   TransactionHistoryItem,
   Wallet,
 } from './models';
+import { SILENT_ERRORS } from './http-interceptors';
 
 /** Typed client of the Ledger HTTP API. Requests go to /api (proxied to the API). */
 @Injectable({ providedIn: 'root' })
@@ -394,6 +397,31 @@ export class LedgerApi {
     if (currency) params = params.set('currency', currency);
 
     return this.http.get<InvestmentsReport>(`${this.base}/investments/report`, { params });
+  }
+
+  // Report files
+
+  requestReportFile(request: ReportFileRequest): Observable<ReportFile> {
+    return this.http.post<ReportFile>(`${this.base}/report-files`, request);
+  }
+
+  reportFiles(page = 1, pageSize = 20): Observable<PagedResult<ReportFile>> {
+    return this.http.get<PagedResult<ReportFile>>(`${this.base}/report-files`, { params: { page, pageSize } });
+  }
+
+  /** Used to poll: the caller deals with the errors, no toast. */
+  reportFile(id: string): Observable<ReportFile> {
+    return this.http.get<ReportFile>(`${this.base}/report-files/${id}`, {
+      context: new HttpContext().set(SILENT_ERRORS, true),
+    });
+  }
+
+  reportFileContent(id: string): Observable<Blob> {
+    return this.http.get(`${this.base}/report-files/${id}/content`, { responseType: 'blob' });
+  }
+
+  deleteReportFile(id: string): Observable<void> {
+    return this.http.delete<void>(`${this.base}/report-files/${id}`);
   }
 }
 

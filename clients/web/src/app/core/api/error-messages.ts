@@ -92,7 +92,27 @@ const byCode: Record<string, () => string> = {
   'change.not_pending': () => $localize`:@@error.changeNotPending:This change is no longer waiting for an answer.`,
   'settlement.wallet_required': () =>
     $localize`:@@error.settlementWallet:Choose the wallet the money comes from or goes to.`,
+  'report.not_ready': () => $localize`:@@error.reportNotReady:The report has no file to download.`,
+  'report.expired': () => $localize`:@@error.reportExpired:The report has expired. Request it again.`,
+  'report.too_many_pending': () =>
+    $localize`:@@error.reportTooManyPending:You already have 3 reports in progress. Wait for one of them to finish.`,
+  'report.period_too_long': () => $localize`:@@error.reportPeriodTooLong:The period can be at most three years.`,
+  'report.invalid_period': () =>
+    $localize`:@@error.reportInvalidPeriod:The end of the period must be after its start.`,
+  'report.unsupported_language': () =>
+    $localize`:@@error.reportLanguage:Reports are not available in this language.`,
+  // Why a report failed (ReportFile.failureReason).
+  'report.timed_out': () => $localize`:@@error.reportTimedOut:It took too long. Request it again.`,
+  'report.unsupported_data': () =>
+    $localize`:@@error.reportUnsupportedData:It could not be generated. Request it again.`,
+  'report.wallet_not_found': () =>
+    $localize`:@@error.reportWalletNotFound:One of the wallets no longer exists. Request it again without it.`,
 };
+
+/** Localized text of a code the API sends outside an error (e.g. why a report failed). */
+export function codeMessage(code: string | null): string {
+  return (code && byCode[code]?.()) || $localize`:@@error.unexpected:Something went wrong. Please try again.`;
+}
 
 export function errorMessage(error: unknown): string {
   if (!(error instanceof HttpErrorResponse)) {

@@ -757,3 +757,36 @@ export interface TradeRequest {
   occurredAt?: string | null;
   description?: string | null;
 }
+
+export type ReportFileType = 'LedgerAudit';
+export type ReportFileStatus = 'Pending' | 'Completed' | 'Failed' | 'Expired';
+
+/** A report generated in the background as a file, kept for a few days. */
+export interface ReportFile {
+  id: string;
+  type: ReportFileType;
+  from: string;
+  to: string;
+  /** IANA time zone of the period and of the dates in the file. */
+  timeZone: string;
+  language: string;
+  /** Empty: everything. */
+  walletIds: string[];
+  status: ReportFileStatus;
+  /** A stable code (e.g. "report.timed_out"), translated with `codeMessage`. */
+  failureReason: string | null;
+  fileName: string;
+  sizeBytes: number | null;
+  createdAt: string;
+  completedAt: string | null;
+  expiresAt: string | null;
+}
+
+export interface ReportFileRequest {
+  type: ReportFileType;
+  from: string;
+  to: string;
+  timeZone: string;
+  language: string;
+  walletIds?: string[];
+}
