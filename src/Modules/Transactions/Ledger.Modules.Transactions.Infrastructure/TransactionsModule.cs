@@ -48,7 +48,8 @@ public static class TransactionsModule
             typeof(LedgerPostingRequestedConsumer),
             typeof(LedgerRevisionRequestedConsumer),
             typeof(InvestmentPostingRequestedConsumer),
-            typeof(LedgerOpeningsRequestedConsumer));
+            typeof(LedgerOpeningsRequestedConsumer),
+            typeof(LedgerAuditDataRequestedConsumer));
 
         return services;
     }
