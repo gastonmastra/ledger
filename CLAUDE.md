@@ -55,7 +55,7 @@ clients/web         Angular 22 standalone + signals + zoneless, Tailwind 4, CDK 
 tests/              UnitTests · ArchitectureTests (NetArchTest) · IntegrationTests (real API + Testcontainers)
 ```
 
-Modules: **Identity** (Keycloak `sub` → internal user, `ledger_user_id` claim via provisioning middleware), **Accounts** (categories / account catalogue), **Wallets**, **Transactions** (the double-entry ledger, reports, summary, lock date, private **tags**), **Contacts**, **Debts** (loans, existing debts, splits, settlements, change confirmations), **Investments** (assets, holdings at average cost, append-only trades posted through `InvestmentPostingRequested`, manual prices; valued at the latest sell price outside the ledger — documentation §16).
+Modules: **Identity** (Keycloak `sub` → internal user, `ledger_user_id` claim via provisioning middleware), **Accounts** (categories / account catalogue), **Wallets**, **Transactions** (the double-entry ledger, reports, summary, lock date, private **tags**), **Contacts**, **Debts** (loans, existing debts, splits, settlements, change confirmations), **Investments** (assets, holdings at average cost, append-only trades posted through `InvestmentPostingRequested`, manual prices; valued at the latest sell price outside the ledger — documentation §16), **Reports** (report files generated in the background: the ledger audit in Excel — documentation §24).
 
 ### Layer rules (enforced by `tests/Ledger.ArchitectureTests`)
 * A module references **only the `.Contracts`** of other modules (integration events). Never another module's Domain/Application/Infrastructure, and never another module's tables or schema.
@@ -92,6 +92,11 @@ Modules: **Identity** (Keycloak `sub` → internal user, `ledger_user_id` claim 
 * **Cancelled debts** (`DebtCancellation`, documentation §23): close what is left of one debt with a `DebtPayment` row and no wallet; expense of the creditor, income of the debtor. Only the creditor cancels (or the debtor, if the creditor has no account). In Spanish: *perdonar*, never *cancelar*.
 * **There are no groups anymore** (documentation §22): `GroupClosingRunner` converts old ones at startup into debts per person and tags. Their operations keep `GroupId` as read-only history (`operation.group_closed`); don't remove the columns, enum values or `known_group_members`.
 * Linking a contact that is already in use is a **link request** the user accepts; it merges the person id into the user (Debts re-keys, Transactions keeps the old id as a counterparty alias) and copies the shared history into the user's books (documentation §17).
+
+### Report files (Reports, documentation §24)
+* `/api/report-files` (`/api/reports` is the dashboard, in Transactions). `202` + polling: `Pending → Completed | Failed`, then `Expired` after 7 days. `failureReason` is a **code** the clients translate.
+* Data goes through `IObjectStorage` (building blocks), never inside messages: Transactions writes `tmp/{id}.json` (`LedgerAuditData`, versioned with `SchemaVersion`) and Reports renders `files/{id}.xlsx` (ClosedXML). Keys derive from the report id, so retries replace the same file.
+* Section `ObjectStorage`: `FileSystem` by default (dev, tests), `S3` on the VPS (`REPORTS_S3_*`, in a Hetzner project other than the backups'). `ReportCleanupRunner` expires reports and deletes files.
 
 ### Tags
 * `Tag` + `EntryTag` in Transactions, private to their owner, attached to the ledger **`EntryId`** (every version keeps them). Only income, expenses and splits. For splits they travel in `LedgerPostingRequested.InitiatorTagIds`. Changing tags is not a ledger change: no revision, no lock date.
