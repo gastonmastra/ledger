@@ -23,6 +23,7 @@ public sealed record CategoryAmountDto(Guid AccountId, string Name, string Purpo
 
 public sealed record ReportWalletDto(Guid WalletId, string Name, decimal Balance);
 
+/// <param name="OpeningNetWorth">Net worth in money (as in the buckets) just before the period starts.</param>
 public sealed record ReportDto(
     string Currency,
     IReadOnlyList<string> Currencies,
@@ -31,7 +32,8 @@ public sealed record ReportDto(
     decimal TotalExpenses,
     IReadOnlyList<ReportBucketDto> Buckets,
     IReadOnlyList<CategoryAmountDto> SpendingByCategory,
-    IReadOnlyList<ReportWalletDto> WalletBalances);
+    IReadOnlyList<ReportWalletDto> WalletBalances,
+    decimal OpeningNetWorth = 0);
 
 /// <param name="Currency">Null: the currency with the most activity in the period.</param>
 /// <param name="TimeZone">IANA time zone used to cut days and months (e.g. "Europe/Madrid").</param>
@@ -80,13 +82,9 @@ internal sealed class GetReportHandler(ITransactionsDbContext dbContext) : IQuer
 
         var postings = dbContext.Postings.Where(p => accountIds.Contains(p.AccountId));
 
-        var currencies = (await postings.Select(p => p.Currency).Distinct().ToListAsync(cancellationToken))
-            .Order()
-            .ToList();
-
-        var currency = query.Currency is not null
-            ? Currencies.Parse(query.Currency)
-            : await MostActiveCurrencyAsync(postings, query, currencies, cancellationToken);
+        var currencies = await ReportCurrency.UsedAsync(postings, cancellationToken);
+        var currency = await ReportCurrency.ChooseAsync(
+            dbContext, postings, query.Currency, currencies, query.From, query.To, cancellationToken);
 
         var rows = await (
                 from p in postings
@@ -188,24 +186,7 @@ internal sealed class GetReportHandler(ITransactionsDbContext dbContext) : IQuer
             buckets.Sum(b => b.Expenses),
             buckets,
             spending,
-            walletBalances);
-    }
-
-    private async Task<Currency> MostActiveCurrencyAsync(
-        IQueryable<Posting> postings,
-        GetReportQuery query,
-        IReadOnlyList<Currency> currencies,
-        CancellationToken cancellationToken)
-    {
-        var busiest = await (
-                from p in postings
-                join t in dbContext.Transactions on p.TransactionId equals t.Id
-                where t.OccurredAt >= query.From && t.OccurredAt <= query.To
-                group p by p.Currency into g
-                orderby g.Count() descending
-                select (Currency?)g.Key)
-            .FirstOrDefaultAsync(cancellationToken);
-
-        return busiest ?? (currencies.Count > 0 ? currencies[0] : Currency.EUR);
+            walletBalances,
+            rows.Where(r => r.OccurredAt < query.From && NetWorthPurposes.Contains(accounts[r.AccountId].Purpose)).Sum(r => r.Amount));
     }
 }

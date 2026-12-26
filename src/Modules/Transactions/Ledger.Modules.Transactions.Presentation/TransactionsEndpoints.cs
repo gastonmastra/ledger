@@ -246,6 +246,18 @@ public static class TransactionsEndpoints
             .RequireAuthorization()
             .WithSummary("Figures for charts: income vs expenses, spending by category, net worth and wallet balances");
 
+        endpoints.MapGet("/api/analysis", async (
+                string? month,
+                string? currency,
+                string? timeZone,
+                ICurrentUser user,
+                ISender sender,
+                CancellationToken ct) =>
+                Results.Ok(await sender.Send(new GetAnalysisQuery(user.UserId, month, currency, timeZone), ct)))
+            .WithTags("Reports")
+            .RequireAuthorization()
+            .WithSummary("Spending and savings of a month (yyyy-MM) against the previous one and the recent average");
+
         endpoints.MapGet("/api/summary", async (ICurrentUser user, ISender sender, CancellationToken ct) =>
                 Results.Ok(await sender.Send(new GetSummaryQuery(user.UserId), ct)))
             .WithTags("Summary")
