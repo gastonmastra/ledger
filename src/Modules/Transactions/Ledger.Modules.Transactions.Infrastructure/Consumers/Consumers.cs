@@ -5,6 +5,7 @@ using Ledger.Modules.Contacts.Contracts;
 using Ledger.Modules.Transactions.Application;
 using Ledger.Modules.Transactions.Application.Ledger;
 using Ledger.Modules.Transactions.Application.Projections;
+using Ledger.Modules.Transactions.Application.Queries;
 using Ledger.Modules.Transactions.Contracts;
 using Ledger.Modules.Transactions.Domain;
 using MassTransit;
@@ -172,6 +173,24 @@ internal sealed class LedgerOpeningsRequestedConsumer(
         object reply = result.Succeeded
             ? new LedgerOpeningsCompleted(context.Message.MergeId)
             : new LedgerOpeningsRejected(context.Message.MergeId, result.RejectionReason!);
+
+        await eventBus.PublishAsync(reply, context.CancellationToken);
+    }
+}
+
+internal sealed class LedgerAuditDataRequestedConsumer(
+    ISender sender,
+    ITransactionsEventBus eventBus,
+    TransactionsDbContext dbContext)
+    : ModuleConsumer<LedgerAuditDataRequested, TransactionsDbContext>(dbContext)
+{
+    protected override async Task Handle(ConsumeContext<LedgerAuditDataRequested> context)
+    {
+        var result = await sender.Send(new PrepareLedgerAuditCommand(context.Message), context.CancellationToken);
+
+        object reply = result.ObjectKey is { } key
+            ? new LedgerAuditDataReady(context.Message.ReportId, key, LedgerAuditData.CurrentSchemaVersion)
+            : new LedgerAuditDataFailed(context.Message.ReportId, result.FailureReason!);
 
         await eventBus.PublishAsync(reply, context.CancellationToken);
     }

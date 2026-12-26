@@ -50,7 +50,10 @@ public sealed record ActivityItemDto(
 public sealed record GetTransactionActivityQuery(Guid UserId, int Page = 1, int PageSize = 30)
     : IQuery<PagedResult<ActivityItemDto>>;
 
-internal sealed class HistoryQueryHandlers(ITransactionsDbContext dbContext, TransactionMapper mapper)
+internal sealed class HistoryQueryHandlers(
+    ITransactionsDbContext dbContext,
+    TransactionMapper mapper,
+    PersonNames personNames)
     : IQueryHandler<GetTransactionHistoryQuery, IReadOnlyList<HistoryItemDto>>,
       IQueryHandler<GetTransactionActivityQuery, PagedResult<ActivityItemDto>>
 {
@@ -73,7 +76,7 @@ internal sealed class HistoryQueryHandlers(ITransactionsDbContext dbContext, Tra
             .ToListAsync(cancellationToken);
 
         var dtos = await mapper.ToDtosAsync(query.UserId, entry, cancellationToken);
-        var names = await NamesAsync(query.UserId, cancellationToken);
+        var names = await personNames.OfAsync(query.UserId, cancellationToken);
 
         return entry
             .Zip(dtos)
@@ -122,7 +125,7 @@ internal sealed class HistoryQueryHandlers(ITransactionsDbContext dbContext, Tra
         var originals = await dbContext.Transactions.AsNoTracking()
             .Where(t => reversedIds.Contains(t.Id))
             .ToDictionaryAsync(t => t.Id, t => t.Kind, cancellationToken);
-        var names = await NamesAsync(query.UserId, cancellationToken);
+        var names = await personNames.OfAsync(query.UserId, cancellationToken);
 
         return new PagedResult<ActivityItemDto>(
             items.Select(t => new ActivityItemDto(
@@ -146,10 +149,4 @@ internal sealed class HistoryQueryHandlers(ITransactionsDbContext dbContext, Tra
         TransactionKind.Income, TransactionKind.Expense, TransactionKind.Transfer,
         TransactionKind.OpeningBalance, TransactionKind.BalanceAdjustment
     ];
-
-    /// <summary>Names of the people (registered users are known by their person id) in the user's books.</summary>
-    private async Task<Dictionary<Guid, string>> NamesAsync(Guid userId, CancellationToken cancellationToken)
-        => await dbContext.Counterparties.AsNoTracking()
-            .Where(c => c.OwnerId == userId && c.Kind == CounterpartyKind.Contact)
-            .ToDictionaryAsync(c => c.PersonId, c => c.Name, cancellationToken);
 }

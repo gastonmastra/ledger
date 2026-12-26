@@ -12,6 +12,7 @@ public static class DependencyInjection
         services.AddScoped<MovementFactory>();
         services.AddScoped<TagBook>();
         services.AddScoped<Queries.TransactionMapper>();
+        services.AddScoped<Queries.PersonNames>();
 
         return services;
     }
