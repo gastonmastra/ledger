@@ -339,6 +339,12 @@ public sealed class LedgerApiClient(HttpClient http)
         return GetAsync<Report>($"api/reports?{query}", ct);
     }
 
+    /// <param name="month">yyyy-MM.</param>
+    public Task<Analysis> AnalysisAsync(string month, string? currency, CancellationToken ct)
+        => GetAsync<Analysis>(
+            $"api/analysis?month={month}&timeZone={Uri.EscapeDataString(TimeZoneInfo.Local.Id)}" +
+            (currency is null ? "" : $"&currency={currency}"), ct);
+
     // Investments
     public Task<List<Asset>> AssetsAsync(bool includeArchived, CancellationToken ct)
         => GetAsync<List<Asset>>($"api/investments/assets?includeArchived={includeArchived}", ct);
