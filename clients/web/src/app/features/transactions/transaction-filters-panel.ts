@@ -1,5 +1,5 @@
 import { DIALOG_DATA, DialogRef } from '@angular/cdk/dialog';
-import { ChangeDetectionStrategy, Component, Signal, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, Signal, computed, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Category, Contact, Tag, Wallet } from '../../core/api/models';
 import { Button, DialogLayout, FormField, Input } from '../../ui';
@@ -45,6 +45,9 @@ export interface TransactionFiltersData {
         <ui-form-field i18n-label="@@transactions.filterCategory" label="Category">
           <select uiInput [ngModel]="data.filters().categoryId" (ngModelChange)="data.set('categoryId', $event)">
             <option value="" i18n="@@ui.all">All</option>
+            @if (unlistedCategory(); as id) {
+              <option [value]="id" i18n="@@movement.uncategorized">Uncategorized</option>
+            }
             @for (category of data.categories; track category.id) {
               <option [value]="category.id">{{ category.name }}</option>
             }
@@ -90,4 +93,10 @@ export interface TransactionFiltersData {
 export class TransactionFiltersPanel {
   protected readonly data = inject<TransactionFiltersData>(DIALOG_DATA);
   protected readonly ref = inject(DialogRef);
+
+  /** Uncategorized is not a category of the user: only offered when the page was opened with it. */
+  protected readonly unlistedCategory = computed(() => {
+    const id = this.data.filters().categoryId;
+    return id && !this.data.categories.some((c) => c.id === id) ? id : null;
+  });
 }

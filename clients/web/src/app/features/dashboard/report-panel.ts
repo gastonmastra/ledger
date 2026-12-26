@@ -20,6 +20,7 @@ import {
   Stat,
 } from '../../ui';
 import { amountTone } from '../shared/amount';
+import { chartLegend, labelAxis, moneyAxis, moneyFormat, moneyLabel } from '../shared/chart-options';
 import { Period, PeriodMode, currentPeriod, periodRange, shiftPeriod } from './report-period';
 
 /** Charts of the dashboard for a period (month, year or custom range) and a currency. */
@@ -109,11 +110,6 @@ export class ReportPanel {
 
   // ─── Charts ────────────────────────────────────────────────────────────────
 
-  private money(currency: string): (value: number) => string {
-    const format = new Intl.NumberFormat(this.locale, { style: 'currency', currency });
-    return (value) => format.format(value);
-  }
-
   private bucketLabels(report: Report): string[] {
     const pattern = report.granularity === 'Day' ? 'd MMM' : 'MMM y';
     return report.buckets.map((b) => formatDate(b.start, pattern, this.locale));
@@ -121,7 +117,7 @@ export class ReportPanel {
 
   private buildSpendingChart(report: Report | undefined): ChartConfigFactory | null {
     if (!report?.spendingByCategory.length) return null;
-    const money = this.money(report.currency);
+    const money = moneyFormat(this.locale, report.currency);
 
     return (colors) => ({
       type: 'doughnut',
@@ -139,7 +135,7 @@ export class ReportPanel {
         maintainAspectRatio: false,
         cutout: '62%',
         plugins: {
-          legend: { position: 'bottom', labels: { boxWidth: 12, usePointStyle: true } },
+          legend: chartLegend(),
           tooltip: { callbacks: { label: (ctx) => ` ${ctx.label}: ${money(ctx.parsed as number)}` } },
         },
       },
@@ -148,7 +144,7 @@ export class ReportPanel {
 
   private buildIncomeExpensesChart(report: Report | undefined): ChartConfigFactory | null {
     if (!report || (report.totalIncome === 0 && report.totalExpenses === 0)) return null;
-    const money = this.money(report.currency);
+    const money = moneyFormat(this.locale, report.currency);
 
     return (colors) => ({
       type: 'bar',
@@ -172,12 +168,12 @@ export class ReportPanel {
       options: {
         maintainAspectRatio: false,
         scales: {
-          x: { grid: { display: false } },
-          y: { grid: { color: colors.grid }, ticks: { callback: (v) => money(Number(v)) } },
+          x: labelAxis(),
+          y: moneyAxis(colors, money),
         },
         plugins: {
-          legend: { position: 'bottom', labels: { boxWidth: 12, usePointStyle: true } },
-          tooltip: { callbacks: { label: (ctx) => ` ${ctx.dataset.label}: ${money(ctx.parsed.y ?? 0)}` } },
+          legend: chartLegend(),
+          tooltip: { callbacks: { label: moneyLabel(money) } },
         },
       },
     });
@@ -189,7 +185,7 @@ export class ReportPanel {
    */
   private buildNetWorthChart(report: Report | undefined, investments: InvestmentsReport | null): ChartConfigFactory | null {
     if (!report?.buckets.length) return null;
-    const money = this.money(report.currency);
+    const money = moneyFormat(this.locale, report.currency);
     const pointRadius = report.buckets.length > 31 ? 0 : 2;
     const series = netWorthSeries(report.buckets, investments?.buckets ?? null);
 
@@ -234,19 +230,19 @@ export class ReportPanel {
         maintainAspectRatio: false,
         interaction: { mode: 'index', intersect: false },
         scales: {
-          x: { grid: { display: false } },
+          x: labelAxis(),
           y: {
             grid: { color: (ctx) => (ctx.tick.value === 0 ? colors.text : colors.grid) },
             ticks: { callback: (v) => money(Number(v)) },
           },
         },
         plugins: {
-          legend: { position: 'bottom', labels: { boxWidth: 12, usePointStyle: true } },
+          legend: chartLegend(),
           tooltip: {
             // The parts first, then the total as the footer.
             filter: (item) => item.datasetIndex !== 0,
             callbacks: {
-              label: (ctx) => ` ${ctx.dataset.label}: ${money(ctx.parsed.y ?? 0)}`,
+              label: moneyLabel(money),
               footer: (items) =>
                 $localize`:@@report.totalNetWorth:Total net worth` + `: ${money(series.total[items[0]?.dataIndex ?? 0])}`,
             },
@@ -259,7 +255,7 @@ export class ReportPanel {
   /** Market value of the investments against what they cost. */
   private buildInvestmentsChart(investments: InvestmentsReport | null): ChartConfigFactory | null {
     if (!investments) return null;
-    const money = this.money(investments.currency);
+    const money = moneyFormat(this.locale, investments.currency);
     const pattern = investments.granularity === 'Day' ? 'd MMM' : 'MMM y';
     const pointRadius = investments.buckets.length > 31 ? 0 : 2;
 
@@ -292,12 +288,12 @@ export class ReportPanel {
         maintainAspectRatio: false,
         interaction: { mode: 'index', intersect: false },
         scales: {
-          x: { grid: { display: false } },
-          y: { grid: { color: colors.grid }, ticks: { callback: (v) => money(Number(v)) } },
+          x: labelAxis(),
+          y: moneyAxis(colors, money),
         },
         plugins: {
-          legend: { position: 'bottom', labels: { boxWidth: 12, usePointStyle: true } },
-          tooltip: { callbacks: { label: (ctx) => ` ${ctx.dataset.label}: ${money(ctx.parsed.y ?? 0)}` } },
+          legend: chartLegend(),
+          tooltip: { callbacks: { label: moneyLabel(money) } },
         },
       },
     });
@@ -305,7 +301,7 @@ export class ReportPanel {
 
   private buildWalletsChart(report: Report | undefined): ChartConfigFactory | null {
     if (!report?.walletBalances.length) return null;
-    const money = this.money(report.currency);
+    const money = moneyFormat(this.locale, report.currency);
 
     return (colors) => ({
       type: 'bar',
@@ -324,8 +320,8 @@ export class ReportPanel {
         indexAxis: 'y',
         maintainAspectRatio: false,
         scales: {
-          x: { grid: { color: colors.grid }, ticks: { callback: (v) => money(Number(v)) } },
-          y: { grid: { display: false } },
+          x: moneyAxis(colors, money),
+          y: labelAxis(),
         },
         plugins: {
           legend: { display: false },

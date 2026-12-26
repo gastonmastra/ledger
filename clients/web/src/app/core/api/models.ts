@@ -401,6 +401,45 @@ export interface Report {
   buckets: ReportBucket[];
   spendingByCategory: CategoryAmount[];
   walletBalances: ReportWallet[];
+  /** Net worth in money just before the period starts. */
+  openingNetWorth: number;
+}
+
+export interface PeriodAmounts {
+  income: number;
+  expenses: number;
+}
+
+export interface CategoryComparison {
+  accountId: string;
+  name: string;
+  purpose: AccountPurpose;
+  current: number;
+  previous: number;
+  average: number | null;
+}
+
+/** A month against the previous one and the average of the last complete months. */
+export interface Analysis {
+  currency: Currency;
+  currencies: Currency[];
+  /** yyyy-MM. */
+  month: string;
+  /** Days that are compared: up to today, or the whole month. */
+  comparedDays: number;
+  isPartial: boolean;
+  /** Complete months in the average, 0 to 3. */
+  averageMonths: number;
+  current: PeriodAmounts;
+  previous: PeriodAmounts;
+  average: PeriodAmounts | null;
+  /** Income − expenses of those months, always complete. */
+  averageMonthlySavings: number | null;
+  /** Accumulated spending, days 1 to 31; current is null for the days that have not arrived. */
+  pace: { day: number; current: number | null; average: number | null }[];
+  categories: CategoryComparison[];
+  /** The 12 months up to the selected one. */
+  months: (PeriodAmounts & { month: string })[];
 }
 
 export interface SplitRequest {
@@ -735,6 +774,9 @@ export interface InvestmentsReport {
   buckets: InvestmentsBucket[];
   assetValues: { assetId: string; name: string; symbol: string | null; value: number }[];
   realizedGain: number;
+  /** Value and cost of the holdings just before the period starts. */
+  openingValue: number;
+  openingCost: number;
 }
 
 export interface CreateAssetRequest {

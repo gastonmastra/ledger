@@ -676,7 +676,7 @@
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/dashboard/report-panel.ts</context>
-          <context context-type="linenumber">228</context>
+          <context context-type="linenumber">224</context>
         </context-group>
       </trans-unit>
       <trans-unit id="account.payables" datatype="html">
@@ -1319,7 +1319,7 @@
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/transactions/transactions-page.ts</context>
-          <context context-type="linenumber">172</context>
+          <context context-type="linenumber">176</context>
         </context-group>
       </trans-unit>
       <trans-unit id="activity.more" datatype="html">
@@ -1327,6 +1327,364 @@
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/activity/activity-page.ts</context>
           <context context-type="linenumber">81,83</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="analysis.title" datatype="html">
+        <source>Analysis</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/analysis/analysis-page.ts</context>
+          <context context-type="linenumber">22,23</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="analysis.subtitle" datatype="html">
+        <source>How the month is going: what you spend, what you save and what changes your net worth.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/analysis/analysis-page.ts</context>
+          <context context-type="linenumber">23,25</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="analysis.previousMonth" datatype="html">
+        <source>Previous month</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/analysis/analysis-page.ts</context>
+          <context context-type="linenumber">27,28</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="analysis.nextMonth" datatype="html">
+        <source>Next month</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/analysis/analysis-page.ts</context>
+          <context context-type="linenumber">29,31</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="report.currency" datatype="html">
+        <source>Currency</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/analysis/analysis-page.ts</context>
+          <context context-type="linenumber">33,34</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/dashboard/report-panel.html</context>
+          <context context-type="linenumber">26,27</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="analysis.loadError" datatype="html">
+        <source>The analysis could not be loaded.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/analysis/analysis-page.ts</context>
+          <context context-type="linenumber">45,46</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/analysis/analysis-page.ts</context>
+          <context context-type="linenumber">57,59</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="analysis.retry" datatype="html">
+        <source>Try again</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/analysis/analysis-page.ts</context>
+          <context context-type="linenumber">46,47</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="analysis.netWorth" datatype="html">
+        <source>Net worth</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/analysis/analysis-page.ts</context>
+          <context context-type="linenumber">56,57</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/analysis/net-worth-block.ts</context>
+          <context context-type="linenumber">15,17</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="analysis.goalTitle" datatype="html">
+        <source>When will I have that money?</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/analysis/goal-calculator.ts</context>
+          <context context-type="linenumber">14,15</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="analysis.goalReached" datatype="html">
+        <source>You already have it.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/analysis/goal-calculator.ts</context>
+          <context context-type="linenumber">43,45</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="analysis.goalNever" datatype="html">
+        <source>You will not get there at this pace.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/analysis/goal-calculator.ts</context>
+          <context context-type="linenumber">46,48</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="analysis.goalMonths" datatype="html">
+        <source>{VAR_PLURAL, plural, =1 {In 1 month} other {In <x id="INTERPOLATION"/> months}}</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/analysis/goal-calculator.ts</context>
+          <context context-type="linenumber">50,51</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="analysis.goalHint" datatype="html">
+        <source>Write how much you need. Change what you save each month to try other plans.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/analysis/goal-calculator.ts</context>
+          <context context-type="linenumber">55,58</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="analysis.goalTarget" datatype="html">
+        <source>I need</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/analysis/goal-calculator.ts</context>
+          <context context-type="linenumber">69</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="analysis.goalSaved" datatype="html">
+        <source>Already saved</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/analysis/goal-calculator.ts</context>
+          <context context-type="linenumber">70</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="analysis.goalMonthly" datatype="html">
+        <source>Saved each month</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/analysis/goal-calculator.ts</context>
+          <context context-type="linenumber">71</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="analysis.noNetWorth" datatype="html">
+        <source>Nothing in this currency in this month.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/analysis/net-worth-block.ts</context>
+          <context context-type="linenumber">17,19</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="analysis.monthStart" datatype="html">
+        <source>At the start</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/analysis/net-worth-block.ts</context>
+          <context context-type="linenumber">20</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="analysis.change" datatype="html">
+        <source>Change</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/analysis/net-worth-block.ts</context>
+          <context context-type="linenumber">22</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="analysis.whatChanged" datatype="html">
+        <source>What changed it</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/analysis/net-worth-block.ts</context>
+          <context context-type="linenumber">25,26</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="analysis.savings" datatype="html">
+        <source>Savings</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/analysis/net-worth-block.ts</context>
+          <context context-type="linenumber">28,29</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/analysis/savings-block.ts</context>
+          <context context-type="linenumber">18,19</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/analysis/savings-block.ts</context>
+          <context context-type="linenumber">60</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="analysis.investments" datatype="html">
+        <source>Investments</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/analysis/net-worth-block.ts</context>
+          <context context-type="linenumber">32,33</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="analysis.other" datatype="html">
+        <source>Other</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/analysis/net-worth-block.ts</context>
+          <context context-type="linenumber">38,39</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="analysis.otherHint" datatype="html">
+        <source>Opening balances, debts from before, adjustments, currency exchange and assets you already had.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/analysis/net-worth-block.ts</context>
+          <context context-type="linenumber">39,41</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="analysis.now" datatype="html">
+        <source>Now</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/analysis/net-worth-block.ts</context>
+          <context context-type="linenumber">57</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="analysis.monthEnd" datatype="html">
+        <source>At the end</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/analysis/net-worth-block.ts</context>
+          <context context-type="linenumber">58</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="analysis.savedInMonth" datatype="html">
+        <source>Saved in the month</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/analysis/savings-block.ts</context>
+          <context context-type="linenumber">20</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="analysis.savingsRate" datatype="html">
+        <source>Savings rate</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/analysis/savings-block.ts</context>
+          <context context-type="linenumber">21,22</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="analysis.averageSavings" datatype="html">
+        <source>Average per month</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/analysis/savings-block.ts</context>
+          <context context-type="linenumber">23</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="analysis.savingsHint" datatype="html">
+        <source>Income minus expenses. Buying investments counts as saving.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/analysis/savings-block.ts</context>
+          <context context-type="linenumber">26,28</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="analysis.savingsByMonth" datatype="html">
+        <source>Savings in the last 12 months</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/analysis/savings-block.ts</context>
+          <context context-type="linenumber">28,29</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/analysis/savings-block.ts</context>
+          <context context-type="linenumber">30,32</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="analysis.noMovements" datatype="html">
+        <source>No income or expenses in these 12 months.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/analysis/savings-block.ts</context>
+          <context context-type="linenumber">32,35</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="analysis.spending" datatype="html">
+        <source>Spending</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/analysis/spending-block.ts</context>
+          <context context-type="linenumber">18,19</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="analysis.spentInMonth" datatype="html">
+        <source>Spent in the month</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/analysis/spending-block.ts</context>
+          <context context-type="linenumber">20</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="analysis.vsPrevious" datatype="html">
+        <source>Against the previous month</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/analysis/spending-block.ts</context>
+          <context context-type="linenumber">24,25</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="analysis.vsAverage" datatype="html">
+        <source>Against the average</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/analysis/spending-block.ts</context>
+          <context context-type="linenumber">34,35</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="analysis.averageOf" datatype="html">
+        <source>{VAR_PLURAL, plural, =1 {average of 1 month} other {average of <x id="INTERPOLATION"/> months}}</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/analysis/spending-block.ts</context>
+          <context context-type="linenumber">41,42</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="analysis.noHistory" datatype="html">
+        <source>There is no history to compare with yet.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/analysis/spending-block.ts</context>
+          <context context-type="linenumber">48,49</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="analysis.partial" datatype="html">
+        <source>The month is not over: the others count only up to day <x id="INTERPOLATION" equiv-text="{{ data.comparedDays }}"/>.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/analysis/spending-block.ts</context>
+          <context context-type="linenumber">50,53</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="analysis.pace" datatype="html">
+        <source>Accumulated spending, day by day</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/analysis/spending-block.ts</context>
+          <context context-type="linenumber">54,55</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/analysis/spending-block.ts</context>
+          <context context-type="linenumber">55,57</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="analysis.noSpending" datatype="html">
+        <source>No spending in this month.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/analysis/spending-block.ts</context>
+          <context context-type="linenumber">57,60</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="analysis.byCategory" datatype="html">
+        <source>By category</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/analysis/spending-block.ts</context>
+          <context context-type="linenumber">61,62</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="analysis.category" datatype="html">
+        <source>Category</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/analysis/spending-block.ts</context>
+          <context context-type="linenumber">65,66</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="analysis.thisMonth" datatype="html">
+        <source>Month</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/analysis/spending-block.ts</context>
+          <context context-type="linenumber">66,67</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/analysis/spending-block.ts</context>
+          <context context-type="linenumber">135</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="analysis.average" datatype="html">
+        <source>Average</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/analysis/spending-block.ts</context>
+          <context context-type="linenumber">68,69</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/analysis/spending-block.ts</context>
+          <context context-type="linenumber">146</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="analysis.difference" datatype="html">
+        <source>Difference</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/analysis/spending-block.ts</context>
+          <context context-type="linenumber">69,71</context>
         </context-group>
       </trans-unit>
       <trans-unit id="categories.title" datatype="html">
@@ -2116,7 +2474,7 @@
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/dashboard/report-panel.ts</context>
-          <context context-type="linenumber">230</context>
+          <context context-type="linenumber">226</context>
         </context-group>
       </trans-unit>
       <trans-unit id="summary.net" datatype="html">
@@ -2239,13 +2597,6 @@
           <context context-type="linenumber">15</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="report.currency" datatype="html">
-        <source>Currency</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/dashboard/report-panel.html</context>
-          <context context-type="linenumber">26,27</context>
-        </context-group>
-      </trans-unit>
       <trans-unit id="transactions.filterFrom" datatype="html">
         <source>From</source>
         <context-group purpose="location">
@@ -2258,7 +2609,7 @@
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/transactions/transaction-filters-panel.ts</context>
-          <context context-type="linenumber">71</context>
+          <context context-type="linenumber">74</context>
         </context-group>
       </trans-unit>
       <trans-unit id="transactions.filterTo" datatype="html">
@@ -2273,7 +2624,7 @@
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/transactions/transaction-filters-panel.ts</context>
-          <context context-type="linenumber">74</context>
+          <context context-type="linenumber">77</context>
         </context-group>
       </trans-unit>
       <trans-unit id="report.income" datatype="html">
@@ -2284,7 +2635,7 @@
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/dashboard/report-panel.ts</context>
-          <context context-type="linenumber">159</context>
+          <context context-type="linenumber">155</context>
         </context-group>
       </trans-unit>
       <trans-unit id="report.expenses" datatype="html">
@@ -2295,7 +2646,7 @@
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/dashboard/report-panel.ts</context>
-          <context context-type="linenumber">165</context>
+          <context context-type="linenumber">161</context>
         </context-group>
       </trans-unit>
       <trans-unit id="report.result" datatype="html">
@@ -2392,46 +2743,46 @@
         <source>Month</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/dashboard/report-panel.ts</context>
-          <context context-type="linenumber">42</context>
+          <context context-type="linenumber">43</context>
         </context-group>
       </trans-unit>
       <trans-unit id="report.year" datatype="html">
         <source>Year</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/dashboard/report-panel.ts</context>
-          <context context-type="linenumber">43</context>
+          <context context-type="linenumber">44</context>
         </context-group>
       </trans-unit>
       <trans-unit id="report.custom" datatype="html">
         <source>Custom</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/dashboard/report-panel.ts</context>
-          <context context-type="linenumber">44</context>
+          <context context-type="linenumber">45</context>
         </context-group>
       </trans-unit>
       <trans-unit id="report.totalNetWorth" datatype="html">
         <source>Total net worth</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/dashboard/report-panel.ts</context>
-          <context context-type="linenumber">215</context>
+          <context context-type="linenumber">211</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/dashboard/report-panel.ts</context>
-          <context context-type="linenumber">251</context>
+          <context context-type="linenumber">247</context>
         </context-group>
       </trans-unit>
       <trans-unit id="report.wallets" datatype="html">
         <source>Wallets</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/dashboard/report-panel.ts</context>
-          <context context-type="linenumber">227</context>
+          <context context-type="linenumber">223</context>
         </context-group>
       </trans-unit>
       <trans-unit id="debts.iOwe" datatype="html">
         <source>I owe</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/dashboard/report-panel.ts</context>
-          <context context-type="linenumber">229</context>
+          <context context-type="linenumber">225</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/debts/debts-page.html</context>
@@ -2446,7 +2797,7 @@
         <source>Market value</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/dashboard/report-panel.ts</context>
-          <context context-type="linenumber">272</context>
+          <context context-type="linenumber">268</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/investments/asset-detail-dialog.ts</context>
@@ -2465,7 +2816,7 @@
         <source>Cost</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/dashboard/report-panel.ts</context>
-          <context context-type="linenumber">281</context>
+          <context context-type="linenumber">277</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/investments/investments-page.html</context>
@@ -2476,7 +2827,7 @@
         <source>Balance</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/dashboard/report-panel.ts</context>
-          <context context-type="linenumber">316</context>
+          <context context-type="linenumber">312</context>
         </context-group>
       </trans-unit>
       <trans-unit id="cancelDebt.expense" datatype="html">
@@ -2525,6 +2876,14 @@
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/transactions/movement-dialog.ts</context>
           <context context-type="linenumber">42,43</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/transactions/transaction-filters-panel.ts</context>
+          <context context-type="linenumber">49,51</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/transactions/transactions-page.ts</context>
+          <context context-type="linenumber">125</context>
         </context-group>
       </trans-unit>
       <trans-unit id="movement.description" datatype="html">
@@ -3344,7 +3703,7 @@
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/transactions/transactions-page.ts</context>
-          <context context-type="linenumber">162</context>
+          <context context-type="linenumber">166</context>
         </context-group>
       </trans-unit>
       <trans-unit id="ui.delete" datatype="html">
@@ -3383,11 +3742,11 @@
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/transactions/transactions-page.ts</context>
-          <context context-type="linenumber">164</context>
+          <context context-type="linenumber">168</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/transactions/transactions-page.ts</context>
-          <context context-type="linenumber">233</context>
+          <context context-type="linenumber">237</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/wallets/wallet-detail-dialog.ts</context>
@@ -3448,7 +3807,7 @@
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/transactions/transactions-page.ts</context>
-          <context context-type="linenumber">251</context>
+          <context context-type="linenumber">255</context>
         </context-group>
       </trans-unit>
       <trans-unit id="operations.deleteTitle" datatype="html">
@@ -5136,7 +5495,7 @@
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/transactions/transactions-page.ts</context>
-          <context context-type="linenumber">163</context>
+          <context context-type="linenumber">167</context>
         </context-group>
       </trans-unit>
       <trans-unit id="tags.newPlaceholder" datatype="html">
@@ -5355,7 +5714,7 @@
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/transactions/transactions-page.ts</context>
-          <context context-type="linenumber">170</context>
+          <context context-type="linenumber">174</context>
         </context-group>
       </trans-unit>
       <trans-unit id="transactions.openOperation" datatype="html">
@@ -5366,7 +5725,7 @@
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/transactions/transactions-page.ts</context>
-          <context context-type="linenumber">166</context>
+          <context context-type="linenumber">170</context>
         </context-group>
       </trans-unit>
       <trans-unit id="transactions.filters" datatype="html">
@@ -5399,11 +5758,11 @@
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/transactions/transaction-filters-panel.ts</context>
-          <context context-type="linenumber">55,56</context>
+          <context context-type="linenumber">58,59</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/transactions/transaction-filters-panel.ts</context>
-          <context context-type="linenumber">63,64</context>
+          <context context-type="linenumber">66,67</context>
         </context-group>
       </trans-unit>
       <trans-unit id="transactions.filterCategory" datatype="html">
@@ -5417,46 +5776,46 @@
         <source>Contact</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/transactions/transaction-filters-panel.ts</context>
-          <context context-type="linenumber">53,54</context>
+          <context context-type="linenumber">56,57</context>
         </context-group>
       </trans-unit>
       <trans-unit id="transactions.filterTag" datatype="html">
         <source>Tag</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/transactions/transaction-filters-panel.ts</context>
-          <context context-type="linenumber">62</context>
+          <context context-type="linenumber">65</context>
         </context-group>
       </trans-unit>
       <trans-unit id="transactions.showChangesHint" datatype="html">
         <source>Also show replaced and deleted versions and the reversals that cancelled them.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/transactions/transaction-filters-panel.ts</context>
-          <context context-type="linenumber">78,79</context>
+          <context context-type="linenumber">81,82</context>
         </context-group>
       </trans-unit>
       <trans-unit id="transactions.showChanges" datatype="html">
         <source>Show changes</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/transactions/transaction-filters-panel.ts</context>
-          <context context-type="linenumber">80,82</context>
+          <context context-type="linenumber">83,85</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/transactions/transactions-page.ts</context>
-          <context context-type="linenumber">119</context>
+          <context context-type="linenumber">116</context>
         </context-group>
       </trans-unit>
       <trans-unit id="transactions.clearFilters" datatype="html">
         <source>Clear filters</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/transactions/transaction-filters-panel.ts</context>
-          <context context-type="linenumber">84,85</context>
+          <context context-type="linenumber">87,88</context>
         </context-group>
       </trans-unit>
       <trans-unit id="ui.done" datatype="html">
         <source>Done</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/transactions/transaction-filters-panel.ts</context>
-          <context context-type="linenumber">85,86</context>
+          <context context-type="linenumber">88,89</context>
         </context-group>
       </trans-unit>
       <trans-unit id="history.transactionDescription" datatype="html">
@@ -5519,112 +5878,112 @@
         <source>Wallet: <x id="name" equiv-text="name(this.wallets.value(), f.walletId)"/></source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/transactions/transactions-page.ts</context>
-          <context context-type="linenumber">113</context>
+          <context context-type="linenumber">110</context>
         </context-group>
       </trans-unit>
       <trans-unit id="transactions.chipCategory" datatype="html">
-        <source>Category: <x id="name" equiv-text="name(this.categories.value(), f.categoryId)"/></source>
+        <source>Category: <x id="name" equiv-text="this.categoryName(f.categoryId)"/></source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/transactions/transactions-page.ts</context>
-          <context context-type="linenumber">114</context>
+          <context context-type="linenumber">111</context>
         </context-group>
       </trans-unit>
       <trans-unit id="transactions.chipContact" datatype="html">
         <source>Contact: <x id="name" equiv-text="name(this.contacts.value(), f.contactId)"/></source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/transactions/transactions-page.ts</context>
-          <context context-type="linenumber">115</context>
+          <context context-type="linenumber">112</context>
         </context-group>
       </trans-unit>
       <trans-unit id="transactions.chipTag" datatype="html">
         <source>Tag: <x id="name" equiv-text="name(this.tags.value(), f.tagId)"/></source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/transactions/transactions-page.ts</context>
-          <context context-type="linenumber">116</context>
+          <context context-type="linenumber">113</context>
         </context-group>
       </trans-unit>
       <trans-unit id="transactions.chipFrom" datatype="html">
         <source>From <x id="date" equiv-text="f.from"/></source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/transactions/transactions-page.ts</context>
-          <context context-type="linenumber">117</context>
+          <context context-type="linenumber">114</context>
         </context-group>
       </trans-unit>
       <trans-unit id="transactions.chipTo" datatype="html">
         <source>To <x id="date" equiv-text="f.to"/></source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/transactions/transactions-page.ts</context>
-          <context context-type="linenumber">118</context>
+          <context context-type="linenumber">115</context>
         </context-group>
       </trans-unit>
       <trans-unit id="transactions.corrected" datatype="html">
         <source>Corrected. The previous version is kept in the history.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/transactions/transactions-page.ts</context>
-          <context context-type="linenumber">215</context>
+          <context context-type="linenumber">219</context>
         </context-group>
       </trans-unit>
       <trans-unit id="transactions.deleteTitle" datatype="html">
         <source>Delete this transaction?</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/transactions/transactions-page.ts</context>
-          <context context-type="linenumber">231</context>
+          <context context-type="linenumber">235</context>
         </context-group>
       </trans-unit>
       <trans-unit id="transactions.deleteMessage" datatype="html">
         <source>A reversal cancels it; it stays in the history and can be restored.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/transactions/transactions-page.ts</context>
-          <context context-type="linenumber">232</context>
+          <context context-type="linenumber">236</context>
         </context-group>
       </trans-unit>
       <trans-unit id="transactions.deleted" datatype="html">
         <source>Transaction deleted.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/transactions/transactions-page.ts</context>
-          <context context-type="linenumber">240</context>
+          <context context-type="linenumber">244</context>
         </context-group>
       </trans-unit>
       <trans-unit id="transactions.restoreTitle" datatype="html">
         <source>Restore this transaction?</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/transactions/transactions-page.ts</context>
-          <context context-type="linenumber">249</context>
+          <context context-type="linenumber">253</context>
         </context-group>
       </trans-unit>
       <trans-unit id="transactions.restoreMessage" datatype="html">
         <source>It counts again as it was before it was deleted.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/transactions/transactions-page.ts</context>
-          <context context-type="linenumber">250</context>
+          <context context-type="linenumber">254</context>
         </context-group>
       </trans-unit>
       <trans-unit id="transactions.restored" datatype="html">
         <source>Transaction restored.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/transactions/transactions-page.ts</context>
-          <context context-type="linenumber">257</context>
+          <context context-type="linenumber">261</context>
         </context-group>
       </trans-unit>
       <trans-unit id="movement.incomeSaved" datatype="html">
         <source>Income recorded.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/transactions/transactions-page.ts</context>
-          <context context-type="linenumber">280</context>
+          <context context-type="linenumber">284</context>
         </context-group>
       </trans-unit>
       <trans-unit id="movement.expenseSaved" datatype="html">
         <source>Expense recorded.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/transactions/transactions-page.ts</context>
-          <context context-type="linenumber">281</context>
+          <context context-type="linenumber">285</context>
         </context-group>
       </trans-unit>
       <trans-unit id="transfer.saved" datatype="html">
         <source>Transfer recorded.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/transactions/transactions-page.ts</context>
-          <context context-type="linenumber">289</context>
+          <context context-type="linenumber">293</context>
         </context-group>
       </trans-unit>
       <trans-unit id="transfer.from" datatype="html">
@@ -5995,123 +6354,130 @@
           <context context-type="linenumber">39</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="nav.analysis" datatype="html">
+        <source>Analysis</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/layout/shell.ts</context>
+          <context context-type="linenumber">40</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="nav.wallets" datatype="html">
         <source>Wallets</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/layout/shell.ts</context>
-          <context context-type="linenumber">40</context>
+          <context context-type="linenumber">41</context>
         </context-group>
       </trans-unit>
       <trans-unit id="nav.transactions" datatype="html">
         <source>Transactions</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/layout/shell.ts</context>
-          <context context-type="linenumber">41</context>
+          <context context-type="linenumber">42</context>
         </context-group>
       </trans-unit>
       <trans-unit id="nav.debts" datatype="html">
         <source>Debts &amp; splits</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/layout/shell.ts</context>
-          <context context-type="linenumber">42</context>
+          <context context-type="linenumber">43</context>
         </context-group>
       </trans-unit>
       <trans-unit id="nav.investments" datatype="html">
         <source>Investments</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/layout/shell.ts</context>
-          <context context-type="linenumber">43</context>
+          <context context-type="linenumber">44</context>
         </context-group>
       </trans-unit>
       <trans-unit id="nav.contacts" datatype="html">
         <source>Contacts</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/layout/shell.ts</context>
-          <context context-type="linenumber">44</context>
+          <context context-type="linenumber">45</context>
         </context-group>
       </trans-unit>
       <trans-unit id="nav.categories" datatype="html">
         <source>Categories</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/layout/shell.ts</context>
-          <context context-type="linenumber">45</context>
+          <context context-type="linenumber">46</context>
         </context-group>
       </trans-unit>
       <trans-unit id="nav.tags" datatype="html">
         <source>Tags</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/layout/shell.ts</context>
-          <context context-type="linenumber">46</context>
+          <context context-type="linenumber">47</context>
         </context-group>
       </trans-unit>
       <trans-unit id="nav.pending" datatype="html">
         <source>Pending</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/layout/shell.ts</context>
-          <context context-type="linenumber">47</context>
+          <context context-type="linenumber">48</context>
         </context-group>
       </trans-unit>
       <trans-unit id="nav.changes" datatype="html">
         <source>Changes to review</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/layout/shell.ts</context>
-          <context context-type="linenumber">48</context>
+          <context context-type="linenumber">49</context>
         </context-group>
       </trans-unit>
       <trans-unit id="nav.activity" datatype="html">
         <source>Activity</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/layout/shell.ts</context>
-          <context context-type="linenumber">49</context>
+          <context context-type="linenumber">50</context>
         </context-group>
       </trans-unit>
       <trans-unit id="nav.reports" datatype="html">
         <source>Reports</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/layout/shell.ts</context>
-          <context context-type="linenumber">50</context>
+          <context context-type="linenumber">51</context>
         </context-group>
       </trans-unit>
       <trans-unit id="nav.settings" datatype="html">
         <source>Settings</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/layout/shell.ts</context>
-          <context context-type="linenumber">51</context>
+          <context context-type="linenumber">52</context>
         </context-group>
       </trans-unit>
       <trans-unit id="privacy.show" datatype="html">
         <source>Show amounts (Shift+H)</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/layout/shell.ts</context>
-          <context context-type="linenumber">88</context>
+          <context context-type="linenumber">89</context>
         </context-group>
       </trans-unit>
       <trans-unit id="privacy.hide" datatype="html">
         <source>Hide amounts (Shift+H)</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/layout/shell.ts</context>
-          <context context-type="linenumber">89</context>
+          <context context-type="linenumber">90</context>
         </context-group>
       </trans-unit>
       <trans-unit id="theme.light" datatype="html">
         <source>Theme: light</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/layout/shell.ts</context>
-          <context context-type="linenumber">95</context>
+          <context context-type="linenumber">96</context>
         </context-group>
       </trans-unit>
       <trans-unit id="theme.dark" datatype="html">
         <source>Theme: dark</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/layout/shell.ts</context>
-          <context context-type="linenumber">97</context>
+          <context context-type="linenumber">98</context>
         </context-group>
       </trans-unit>
       <trans-unit id="theme.system" datatype="html">
         <source>Theme: system</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/layout/shell.ts</context>
-          <context context-type="linenumber">99</context>
+          <context context-type="linenumber">100</context>
         </context-group>
       </trans-unit>
       <trans-unit id="ui.moreActions" datatype="html">
